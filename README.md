@@ -43,7 +43,7 @@ The Linux application is built as a separate desktop app, while sharing the DAC 
 
 See [linux/README.md](linux/README.md) for JDK 21 build instructions, Debian/RPM packaging, the Arch Linux PKGBUILD, supported CPU architectures (`x86_64` and `AArch64`), and USB permission setup. To launch from the repository, run `./gradlew :desktopApp:run`.
 
-If PCM stays at 44.1 kHz while playing a 96 kHz file, see the [Arch Linux sample rate troubleshooting guide](linux/README.md#pcm-sample-rate-stays-at-441-khz-on-arch-linux) to check the actual ALSA rate and configure PipeWire/WirePlumber and cliamp.
+If PCM stays at 44.1 or 48 kHz while playing a 96 kHz file, see the [Linux sample rate troubleshooting guide](linux/README.md#pcm-sample-rate-troubleshooting-on-linux) to check the actual DAC rate and configure PipeWire/WirePlumber, standalone PulseAudio, or direct ALSA playback.
 
 
 # Magivant JSON Preset Specification
