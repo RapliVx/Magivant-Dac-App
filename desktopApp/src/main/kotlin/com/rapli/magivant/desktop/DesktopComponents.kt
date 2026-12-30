@@ -245,23 +245,38 @@ fun DesktopExpressiveList(
     }
 }
 
+private data class LoadedDesktopBanner(
+    val path: String?,
+    val frames: List<DesktopBannerFrame>
+)
+
 @Composable
 fun DesktopBannerCard(
     customBannerPath: String?,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
-    val frames by produceState(initialValue = emptyList<DesktopBannerFrame>(), key1 = customBannerPath) {
-        value = loadBannerFrames(customBannerPath)
+    val initialBanner = remember(customBannerPath) {
+        LoadedDesktopBanner(customBannerPath, peekCachedBannerFrames(customBannerPath).orEmpty())
     }
-    var frameIndex by remember(frames) { mutableIntStateOf(0) }
+    val loadedBanner by produceState(initialValue = initialBanner, key1 = customBannerPath) {
+        val cached = peekCachedBannerFrames(customBannerPath)
+        if (!cached.isNullOrEmpty()) {
+            value = LoadedDesktopBanner(customBannerPath, cached)
+        } else {
+            val loaded = loadBannerFrames(customBannerPath)
+            value = LoadedDesktopBanner(customBannerPath, loaded)
+        }
+    }
+    var frameIndex by remember(loadedBanner.path, loadedBanner.frames.size) { mutableIntStateOf(0) }
 
-    LaunchedEffect(frames) {
-        if (frames.size <= 1) return@LaunchedEffect
+    LaunchedEffect(loadedBanner.frames) {
+        val activeFrames = loadedBanner.frames
+        if (activeFrames.size <= 1) return@LaunchedEffect
         while (true) {
-            val currentDelay = frames[frameIndex % frames.size].delayMs.coerceAtLeast(20L)
+            val currentDelay = activeFrames[frameIndex % activeFrames.size].delayMs.coerceAtLeast(20L)
             delay(currentDelay)
-            frameIndex = (frameIndex + 1) % frames.size
+            frameIndex = (frameIndex + 1) % activeFrames.size
         }
     }
 
@@ -279,13 +294,13 @@ fun DesktopBannerCard(
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         AnimatedContent(
-            targetState = frames.firstOrNull(),
+            targetState = loadedBanner,
             transitionSpec = {
                 fadeIn(DesktopMotion.slowEffectsSpec()) togetherWith fadeOut(DesktopMotion.fastEffectsSpec())
             },
             label = "desktopBannerTransition"
-        ) { firstFrame ->
-            if (firstFrame == null) {
+        ) { banner ->
+            if (banner.frames.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         text = "Magivant DAC",
@@ -294,7 +309,7 @@ fun DesktopBannerCard(
                     )
                 }
             } else {
-                val activeFrame = frames.getOrElse(frameIndex % frames.size) { firstFrame }
+                val activeFrame = banner.frames[frameIndex % banner.frames.size]
                 Image(
                     bitmap = activeFrame.bitmap,
                     contentDescription = "Leteciel Magivant Banner",

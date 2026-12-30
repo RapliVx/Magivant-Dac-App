@@ -95,6 +95,16 @@ android {
     buildFeatures {
         compose = true
     }
+
+    packaging {
+        resources {
+            excludes += setOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "META-INF/*.kotlin_module",
+                "DebugProbesKt.bin"
+            )
+        }
+    }
 }
 
 dependencies {
@@ -103,9 +113,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.appcompat)
-    implementation(libs.androidx.transition)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
@@ -115,7 +122,6 @@ dependencies {
     implementation(libs.material.kolor)
     implementation(libs.coil.compose)
     implementation(libs.coil.gif)
-    implementation(libs.ucrop)
     implementation(libs.gson)
 
     testImplementation(libs.junit)

@@ -1,6 +1,6 @@
 package com.rapli.magivant.ui
 
-import android.app.Activity
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -66,7 +66,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -90,6 +89,7 @@ import androidx.compose.ui.unit.dp
 import com.materialkolor.rememberDynamicColorScheme
 import com.rapli.magivant.ui.components.ExpressiveDropdownItem
 import com.rapli.magivant.ui.components.ExpressiveList
+import com.rapli.magivant.ui.components.MagivantImageCropDialog
 import com.rapli.magivant.ui.components.MagivantSlider
 import com.rapli.magivant.ui.components.MagivantTab
 import com.rapli.magivant.ui.components.ExpressiveListItem
@@ -98,10 +98,11 @@ import com.rapli.magivant.ui.theme.AppSettings
 import com.rapli.magivant.ui.theme.ColorMode
 import com.rapli.magivant.ui.theme.keyColorOptions
 import com.rapli.magivant.ui.util.clearCustomHeaderImage
+import com.rapli.magivant.ui.util.decodeHeaderBitmapForCrop
+import com.rapli.magivant.ui.util.isAnimatedHeaderUri
+import com.rapli.magivant.ui.util.saveCroppedHeaderBitmap
 import com.rapli.magivant.ui.util.saveHeaderImage
 import com.rapli.magivant.usb.Cs43198Spec
-import com.yalantis.ucrop.UCrop
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -147,32 +148,7 @@ fun MagivantSettingsScreen(
 
     val scope = rememberCoroutineScope()
     var isSavingHeader by remember { mutableStateOf(false) }
-    var pendingCropPath by rememberSaveable { mutableStateOf<String?>(null) }
-
-    val cropLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val cropPath = pendingCropPath
-        pendingCropPath = null
-        scope.launch {
-            isSavingHeader = true
-            try {
-                if (result.resultCode == Activity.RESULT_OK) {
-                    val uri = requireNotNull(result.data?.let { UCrop.getOutput(it) }) { "The cropped image is unavailable." }
-                    onUpdateCustomHeaderUri(context.saveHeaderImage(uri.toString()))
-                } else if (result.resultCode == UCrop.RESULT_ERROR) {
-                    onReportError(result.data?.let { UCrop.getError(it) }?.message ?: "Cannot crop the selected image.")
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                onReportError("Cannot save header image: ${e.message}")
-            } finally {
-                withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { cropPath?.let { File(it).delete() } }
-                isSavingHeader = false
-            }
-        }
-    }
+    var pendingCropBitmap by remember { mutableStateOf<Bitmap?>(null) }
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -180,38 +156,45 @@ fun MagivantSettingsScreen(
         if (uri != null) scope.launch {
             isSavingHeader = true
             try {
-                val mimeType = withContext(Dispatchers.IO) { context.contentResolver.getType(uri) }
-                if (mimeType?.contains("gif", ignoreCase = true) == true) {
+                if (context.isAnimatedHeaderUri(uri)) {
                     onUpdateCustomHeaderUri(context.saveHeaderImage(uri.toString()))
                 } else {
-                    val destination = withContext(Dispatchers.IO) {
-                        File.createTempFile("cropped_header_", ".jpg", context.cacheDir)
-                    }
-                    pendingCropPath = destination.absolutePath
-                    val options = UCrop.Options().apply {
-                        setToolbarColor(cs.surface.toArgb())
-                        setToolbarWidgetColor(cs.onSurface.toArgb())
-                        setActiveControlsWidgetColor(cs.primary.toArgb())
-                        setRootViewBackgroundColor(cs.surface.toArgb())
-                        setCropFrameColor(cs.primary.toArgb())
-                        setFreeStyleCropEnabled(true)
-                    }
-                    val uCrop = UCrop.of(uri, Uri.fromFile(destination))
-                        .withAspectRatio(16f, 9f)
-                        .withMaxResultSize(1600, 900)
-                        .withOptions(options)
-                    cropLauncher.launch(uCrop.getIntent(context))
+                    pendingCropBitmap = context.decodeHeaderBitmapForCrop(uri)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 onReportError("Cannot open header image: ${e.message}")
-                withContext(Dispatchers.IO) { pendingCropPath?.let { File(it).delete() } }
-                pendingCropPath = null
             } finally {
                 isSavingHeader = false
             }
         }
+    }
+
+    pendingCropBitmap?.let { bitmap ->
+        MagivantImageCropDialog(
+            sourceBitmap = bitmap,
+            isSaving = isSavingHeader,
+            onDismiss = {
+                if (!isSavingHeader) pendingCropBitmap = null
+            },
+            onConfirm = { transformState ->
+                scope.launch {
+                    isSavingHeader = true
+                    try {
+                        val savedUri = context.saveCroppedHeaderBitmap(bitmap, transformState)
+                        onUpdateCustomHeaderUri(savedUri)
+                        pendingCropBitmap = null
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        onReportError("Cannot save header image: ${e.message}")
+                    } finally {
+                        isSavingHeader = false
+                    }
+                }
+            }
+        )
     }
 
     val themeOptions = listOf(
@@ -360,7 +343,7 @@ fun MagivantSettingsScreen(
                                 if (!isSavingHeader) imagePickerLauncher.launch("image/*")
                             },
                             headlineContent = { Text("Select Image or GIF", color = cs.onSurface) },
-                            supportingContent = { Text("16:9 crop or animated GIF", color = cs.onSurfaceVariant) },
+                            supportingContent = { Text("Free or preset crop, animated GIF/WebP", color = cs.onSurfaceVariant) },
                             leadingContent = {
                                 Icon(Icons.Filled.Image, contentDescription = "Select Banner", tint = cs.primary)
                             }

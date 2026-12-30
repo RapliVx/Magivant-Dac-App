@@ -16,6 +16,10 @@ import java.nio.file.Files
 import java.util.UUID
 import java.util.prefs.Preferences
 import javax.imageio.ImageIO
+import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Surface
+import com.rapli.magivant.image.CropAspectPreset
+import com.rapli.magivant.image.CropTransformState
 
 class DesktopBannerStorageTest {
     private lateinit var tempDir: File
@@ -94,5 +98,96 @@ class DesktopBannerStorageTest {
         val bitmap = frames.first().bitmap
         assertNotNull(bitmap)
         assertTrue(bitmap.width > 0 && bitmap.height > 0)
+    }
+
+    @Test
+    fun saveAndLoadWebpBannerWorksEndToEnd() = runBlocking {
+        val webpFile = File(tempDir, "sample.webp")
+        Surface.makeRasterN32Premul(32, 16).use { surface ->
+            surface.canvas.clear(0xFF336699.toInt())
+            surface.makeImageSnapshot().use { image ->
+                val encoded = image.encodeToData(EncodedImageFormat.WEBP, 90)
+                assertNotNull(encoded)
+                encoded!!.use { webpFile.writeBytes(it.bytes) }
+            }
+        }
+
+        val savedPath = storage.saveBanner(webpFile)
+        val frames = loadBannerFrames(savedPath)
+        assertEquals(1, frames.size)
+        assertEquals(32, frames.first().bitmap.width)
+        assertEquals(16, frames.first().bitmap.height)
+    }
+
+    @Test
+    fun oversizedBannerIsDownscaledToMaxDecodeWidth() = runBlocking {
+        val file = File(tempDir, "wide.png")
+        val image = BufferedImage(1600, 400, BufferedImage.TYPE_INT_RGB)
+        val g = image.createGraphics()
+        g.color = AwtColor.MAGENTA
+        g.fillRect(0, 0, 1600, 400)
+        g.dispose()
+        assertTrue(ImageIO.write(image, "png", file))
+
+        val savedPath = storage.saveBanner(file)
+        val frames = loadBannerFrames(savedPath)
+        assertEquals(1, frames.size)
+        assertEquals(1280, frames.first().bitmap.width)
+        assertEquals(320, frames.first().bitmap.height)
+    }
+
+    @Test
+    fun saveCroppedBannerCrops16By9AndSupportsRotation() = runBlocking {
+        val source = File(tempDir, "crop_src.png")
+        val image = BufferedImage(640, 480, BufferedImage.TYPE_INT_RGB)
+        val g = image.createGraphics()
+        g.color = AwtColor.ORANGE
+        g.fillRect(0, 0, 640, 480)
+        g.dispose()
+        assertTrue(ImageIO.write(image, "png", source))
+
+        assertFalse(isAnimatedImageFile(source))
+
+        val croppedPath = storage.saveCroppedBanner(
+            source = source,
+            state = CropTransformState(aspectPreset = CropAspectPreset.BANNER_16_9)
+        )
+        val croppedFrames = loadBannerFrames(croppedPath)
+        assertEquals(1, croppedFrames.size)
+        assertEquals(640, croppedFrames.first().bitmap.width)
+        assertEquals(360, croppedFrames.first().bitmap.height)
+
+        val rotatedPath = storage.saveCroppedBanner(
+            source = source,
+            state = CropTransformState(rotationQuarterTurns = 1, aspectPreset = CropAspectPreset.SQUARE_1_1)
+        )
+        val rotatedFrames = loadBannerFrames(rotatedPath)
+        assertEquals(1, rotatedFrames.size)
+        assertEquals(480, rotatedFrames.first().bitmap.width)
+        assertEquals(480, rotatedFrames.first().bitmap.height)
+    }
+
+    @Test
+    fun saveCroppedBannerSupportsFreeAspectAndFineRotation() = runBlocking {
+        val source = File(tempDir, "free_src.png")
+        val image = BufferedImage(1000, 500, BufferedImage.TYPE_INT_RGB)
+        val g = image.createGraphics()
+        g.color = AwtColor.PINK
+        g.fillRect(0, 0, 1000, 500)
+        g.dispose()
+        assertTrue(ImageIO.write(image, "png", source))
+
+        val croppedPath = storage.saveCroppedBanner(
+            source = source,
+            state = CropTransformState(
+                aspectPreset = CropAspectPreset.FREE,
+                freeAspectRatio = 2f,
+                fineRotationDegrees = 15f
+            )
+        )
+        val croppedFrames = loadBannerFrames(croppedPath)
+        assertEquals(1, croppedFrames.size)
+        val bmp = croppedFrames.first().bitmap
+        assertEquals(2f, bmp.width.toFloat() / bmp.height.toFloat(), 0.02f)
     }
 }

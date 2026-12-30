@@ -2,13 +2,25 @@ package com.rapli.magivant.desktop
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import com.rapli.magivant.image.CropTransformState
+import com.rapli.magivant.image.ImageCropMath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.Codec
+import org.jetbrains.skia.Data
+import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Image as SkiaImage
+import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.Rect
+import org.jetbrains.skia.SamplingMode
+import org.jetbrains.skia.Surface
 import org.w3c.dom.NamedNodeMap
 import org.w3c.dom.Node
 import java.awt.AlphaComposite
+import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.File
 import java.io.IOException
@@ -42,9 +54,9 @@ class DesktopBannerStorage(
             if (length <= 0L) throw IOException("Selected image file is empty.")
             if (length > MAX_BANNER_BYTES) throw IOException("Banner image must be no larger than 20 MB.")
 
-            val decoded = runCatching { ImageIO.read(source) }.getOrNull()
-                ?: throw IOException("Unsupported or unreadable image file.")
-            decoded.flush()
+            if (!canDecodeBanner(source)) {
+                throw IOException("Unsupported or unreadable image file.")
+            }
 
             if (!bannerDir.exists() && !bannerDir.mkdirs()) {
                 throw IOException("Cannot create banner storage directory.")
@@ -73,6 +85,66 @@ class DesktopBannerStorage(
             preferences.put(KEY_CUSTOM_BANNER, target.absolutePath)
             runCatching { preferences.flush() }
 
+            cachedCustomBanner = null
+            deleteOldBannerFiles(keep = target)
+            if (!previousPath.isNullOrBlank() && previousPath != target.absolutePath) {
+                val prevFile = File(previousPath)
+                if (prevFile.parentFile?.canonicalFile == bannerDir.canonicalFile) {
+                    prevFile.delete()
+                }
+            }
+
+            target.absolutePath
+        }
+    }
+
+    suspend fun saveCroppedBanner(source: File, state: CropTransformState): String = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            if (!source.isFile) throw IOException("Selected banner file does not exist.")
+            val length = source.length()
+            if (length <= 0L) throw IOException("Selected image file is empty.")
+            if (length > MAX_BANNER_BYTES) throw IOException("Banner image must be no larger than 20 MB.")
+
+            val decoded = decodeSourceToSkiaBitmap(source)
+                ?: throw IOException("Unsupported or unreadable image file.")
+            val croppedBytes: ByteArray
+            val ext: String
+            try {
+                val sourceExt = source.extension.lowercase()
+                val usePng = !decoded.isOpaque || sourceExt in setOf("png", "webp", "ico")
+                ext = if (usePng) "png" else "jpg"
+                val format = if (usePng) EncodedImageFormat.PNG else EncodedImageFormat.JPEG
+                val quality = if (usePng) 100 else 92
+                croppedBytes = cropSkiaBitmapToBytes(decoded, state, format, quality)
+            } finally {
+                decoded.close()
+            }
+
+            if (!bannerDir.exists() && !bannerDir.mkdirs()) {
+                throw IOException("Cannot create banner storage directory.")
+            }
+
+            val target = File(bannerDir, "${FILE_PREFIX}${UUID.randomUUID()}.$ext")
+            val temp = File.createTempFile(FILE_PREFIX, ".tmp", bannerDir)
+            try {
+                temp.writeBytes(croppedBytes)
+                Files.move(
+                    temp.toPath(),
+                    target.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING
+                )
+            } catch (error: Exception) {
+                temp.delete()
+                target.delete()
+                throw error
+            }
+
+            val previousPath = preferences.get(KEY_CUSTOM_BANNER, null)
+            preferences.put(KEY_CUSTOM_BANNER, target.absolutePath)
+            runCatching { preferences.flush() }
+
+            cachedCustomBanner = null
             deleteOldBannerFiles(keep = target)
             if (!previousPath.isNullOrBlank() && previousPath != target.absolutePath) {
                 val prevFile = File(previousPath)
@@ -89,6 +161,7 @@ class DesktopBannerStorage(
         mutex.withLock {
             preferences.remove(KEY_CUSTOM_BANNER)
             runCatching { preferences.flush() }
+            cachedCustomBanner = null
             deleteOldBannerFiles(keep = null)
         }
     }
@@ -106,7 +179,7 @@ class DesktopBannerStorage(
         const val KEY_CUSTOM_BANNER = "custom_banner_path"
         const val MAX_BANNER_BYTES = 20L * 1024L * 1024L
         private const val FILE_PREFIX = "custom_banner_"
-        val supportedExtensions = setOf("jpg", "jpeg", "png", "gif", "bmp", "webp")
+        val supportedExtensions = setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff", "ico")
 
         private fun defaultBannerDirectory(): File {
             val dataHome = System.getenv("XDG_DATA_HOME")?.takeIf(String::isNotBlank)
@@ -118,25 +191,302 @@ class DesktopBannerStorage(
 
 private const val DEFAULT_BANNER_RESOURCE = "magivant_banner.jpg"
 private const val MAX_GIF_FRAMES = 240
+private const val MAX_BANNER_DECODE_WIDTH = 1280
+
+private data class BannerCacheKey(
+    val path: String,
+    val lastModified: Long,
+    val length: Long
+)
+
+private data class CachedBannerEntry(
+    val key: BannerCacheKey,
+    val frames: List<DesktopBannerFrame>
+)
+
+@Volatile
+private var cachedCustomBanner: CachedBannerEntry? = null
+
+@Volatile
+private var cachedDefaultBanner: List<DesktopBannerFrame>? = null
+
+fun peekCachedBannerFrames(customPath: String?): List<DesktopBannerFrame>? {
+    val customFile = customPath?.takeIf(String::isNotBlank)?.let(::File)?.takeIf(File::isFile)
+    if (customFile != null) {
+        val key = BannerCacheKey(customFile.absolutePath, customFile.lastModified(), customFile.length())
+        val cached = cachedCustomBanner
+        if (cached != null && cached.key == key) return cached.frames
+        return null
+    }
+    return cachedDefaultBanner
+}
 
 suspend fun loadBannerFrames(customPath: String?): List<DesktopBannerFrame> = withContext(Dispatchers.IO) {
     val customFile = customPath?.takeIf(String::isNotBlank)?.let(::File)?.takeIf(File::isFile)
     if (customFile != null) {
+        val key = BannerCacheKey(customFile.absolutePath, customFile.lastModified(), customFile.length())
+        val cached = cachedCustomBanner
+        if (cached != null && cached.key == key) return@withContext cached.frames
+
         val frames = runCatching {
-            if (customFile.extension.equals("gif", ignoreCase = true)) {
-                decodeGifFrames(customFile)
-            } else {
-                decodeSingleFrame(customFile)
+            if (customFile.length() !in 1L..DesktopBannerStorage.MAX_BANNER_BYTES) return@runCatching emptyList()
+            val bytes = customFile.readBytes()
+            decodeWithSkia(bytes).ifEmpty {
+                if (customFile.extension.equals("gif", ignoreCase = true)) {
+                    decodeGifFrames(customFile)
+                } else {
+                    decodeSingleFrame(customFile)
+                }
             }
         }.getOrNull()
-        if (!frames.isNullOrEmpty()) return@withContext frames
+        if (!frames.isNullOrEmpty()) {
+            cachedCustomBanner = CachedBannerEntry(key, frames)
+            return@withContext frames
+        }
     }
-    loadDefaultBannerFrames()
+    cachedDefaultBanner ?: loadDefaultBannerFrames().also { frames ->
+        if (frames.isNotEmpty()) cachedDefaultBanner = frames
+    }
+}
+
+suspend fun isAnimatedImageFile(file: File): Boolean = withContext(Dispatchers.IO) {
+    if (!file.isFile || file.length() !in 1L..DesktopBannerStorage.MAX_BANNER_BYTES) return@withContext false
+    runCatching {
+        val bytes = file.readBytes()
+        Data.makeFromBytes(bytes).use { data ->
+            Codec.makeFromData(data).use { codec ->
+                codec.frameCount > 1
+            }
+        }
+    }.getOrDefault(false)
+}
+
+suspend fun decodeBannerForCrop(
+    file: File,
+    maxDimension: Int = 2048
+): ImageBitmap? = withContext(Dispatchers.IO) {
+    if (!file.isFile || file.length() !in 1L..DesktopBannerStorage.MAX_BANNER_BYTES) return@withContext null
+    val bitmap = decodeSourceToSkiaBitmap(file) ?: return@withContext null
+    try {
+        SkiaImage.makeFromBitmap(bitmap).use { image ->
+            val largest = maxOf(image.width, image.height)
+            if (largest <= maxDimension || maxDimension <= 0) {
+                return@withContext image.toComposeImageBitmap()
+            }
+            val scale = maxDimension.toFloat() / largest.toFloat()
+            val targetW = (image.width * scale).toInt().coerceAtLeast(1)
+            val targetH = (image.height * scale).toInt().coerceAtLeast(1)
+            Surface.makeRasterN32Premul(targetW, targetH).use { surface ->
+                surface.canvas.drawImageRect(
+                    image = image,
+                    src = Rect.makeWH(image.width.toFloat(), image.height.toFloat()),
+                    dst = Rect.makeWH(targetW.toFloat(), targetH.toFloat()),
+                    samplingMode = SamplingMode.LINEAR,
+                    paint = null,
+                    strict = false
+                )
+                surface.makeImageSnapshot().use { snapshot ->
+                    snapshot.toComposeImageBitmap()
+                }
+            }
+        }
+    } finally {
+        bitmap.close()
+    }
+}
+
+private fun decodeSourceToSkiaBitmap(file: File): Bitmap? {
+    if (!file.isFile || file.length() !in 1L..DesktopBannerStorage.MAX_BANNER_BYTES) return null
+    val skiaBitmap = runCatching {
+        val bytes = file.readBytes()
+        if (bytes.isEmpty()) return null
+        Data.makeFromBytes(bytes).use { data ->
+            Codec.makeFromData(data).use { codec ->
+                if (codec.width <= 0 || codec.height <= 0) return null
+                codec.readPixels()
+            }
+        }
+    }.getOrNull()
+    if (skiaBitmap != null) return skiaBitmap
+
+    return runCatching {
+        val awt = ImageIO.read(file) ?: return null
+        val pngBytes = java.io.ByteArrayOutputStream().use { out ->
+            if (!ImageIO.write(awt, "png", out)) return null
+            out.toByteArray()
+        }
+        awt.flush()
+        Data.makeFromBytes(pngBytes).use { data ->
+            Codec.makeFromData(data).use { codec ->
+                codec.readPixels()
+            }
+        }
+    }.getOrNull()
+}
+
+private fun cropSkiaBitmapToBytes(
+    source: Bitmap,
+    state: CropTransformState,
+    format: EncodedImageFormat,
+    quality: Int,
+    maxWidth: Int = 1600,
+    maxHeight: Int = 1600
+): ByteArray {
+    val export = ImageCropMath.computeExportTransform(
+        srcWidth = source.width,
+        srcHeight = source.height,
+        state = state,
+        maxWidth = maxWidth,
+        maxHeight = maxHeight
+    )
+
+    SkiaImage.makeFromBitmap(source).use { sourceImage ->
+        Surface.makeRasterN32Premul(export.outputWidth, export.outputHeight).use { outSurface ->
+            val canvas = outSurface.canvas
+            canvas.save()
+            canvas.translate(export.outputWidth / 2f, export.outputHeight / 2f)
+            canvas.rotate(export.totalRotationDegrees)
+            canvas.scale(export.drawScale, export.drawScale)
+            canvas.translate(-export.offsetX, -export.offsetY)
+            canvas.drawImageRect(
+                image = sourceImage,
+                src = Rect.makeWH(source.width.toFloat(), source.height.toFloat()),
+                dst = Rect.makeXYWH(
+                    -source.width / 2f,
+                    -source.height / 2f,
+                    source.width.toFloat(),
+                    source.height.toFloat()
+                ),
+                samplingMode = SamplingMode.LINEAR,
+                paint = null,
+                strict = false
+            )
+            canvas.restore()
+
+            outSurface.makeImageSnapshot().use { finalImage ->
+                val encoded = finalImage.encodeToData(format, quality)
+                    ?: throw IOException("Cannot encode cropped banner image.")
+                encoded.use { return it.bytes }
+            }
+        }
+    }
+}
+
+private fun canDecodeBanner(file: File): Boolean {
+    val skiaOk = runCatching {
+        val bytes = file.readBytes()
+        Data.makeFromBytes(bytes).use { data ->
+            Codec.makeFromData(data).use { codec ->
+                codec.width > 0 && codec.height > 0
+            }
+        }
+    }.getOrDefault(false)
+    if (skiaOk) return true
+    return runCatching {
+        val decoded = ImageIO.read(file) ?: return false
+        val valid = decoded.width > 0 && decoded.height > 0
+        decoded.flush()
+        valid
+    }.getOrDefault(false)
+}
+
+private fun decodeWithSkia(bytes: ByteArray): List<DesktopBannerFrame> {
+    if (bytes.isEmpty()) return emptyList()
+    return Data.makeFromBytes(bytes).use { data ->
+        Codec.makeFromData(data).use { codec ->
+            if (codec.width <= 0 || codec.height <= 0) return emptyList()
+            val frameCount = codec.frameCount
+            if (frameCount <= 1) {
+                val bitmap = codec.readPixels()
+                try {
+                    return listOf(DesktopBannerFrame(bitmapToScaledImageBitmap(bitmap, MAX_BANNER_DECODE_WIDTH), 0L))
+                } finally {
+                    bitmap.close()
+                }
+            }
+
+            val limitedCount = frameCount.coerceAtMost(MAX_GIF_FRAMES)
+            val info = ImageInfo.makeN32Premul(codec.width, codec.height)
+            val decodedBitmaps = ArrayList<Bitmap>(limitedCount)
+            val frames = ArrayList<DesktopBannerFrame>(limitedCount)
+            try {
+                for (i in 0 until limitedCount) {
+                    val frameInfo = codec.getFrameInfo(i)
+                    val requiredIndex = frameInfo.requiredFrame
+                    val target = Bitmap()
+                    if (requiredIndex in 0 until i) {
+                        val prev = decodedBitmaps[requiredIndex]
+                        target.allocPixels(info)
+                        val bytesCopy = prev.readPixels(info, info.minRowBytes, 0, 0)
+                        if (bytesCopy != null) {
+                            target.installPixels(info, bytesCopy, info.minRowBytes)
+                        }
+                        codec.readPixels(target, i, requiredIndex)
+                    } else {
+                        target.allocPixels(info)
+                        codec.readPixels(target, i)
+                    }
+                    decodedBitmaps.add(target)
+
+                    val delayMs = frameInfo.duration.toLong()
+                        .let { if (it <= 0L) 100L else it }
+                        .coerceIn(20L, 5000L)
+                    frames.add(DesktopBannerFrame(bitmapToScaledImageBitmap(target, MAX_BANNER_DECODE_WIDTH), delayMs))
+                }
+            } finally {
+                for (bitmap in decodedBitmaps) {
+                    bitmap.close()
+                }
+            }
+            frames
+        }
+    }
+}
+
+private fun bitmapToScaledImageBitmap(source: Bitmap, maxWidth: Int): ImageBitmap {
+    SkiaImage.makeFromBitmap(source).use { image ->
+        if (image.width <= maxWidth || maxWidth <= 0) {
+            return image.toComposeImageBitmap()
+        }
+        val targetWidth = maxWidth
+        val targetHeight = (image.height.toLong() * targetWidth / image.width).toInt().coerceAtLeast(1)
+        Surface.makeRasterN32Premul(targetWidth, targetHeight).use { surface ->
+            surface.canvas.drawImageRect(
+                image = image,
+                src = Rect.makeWH(image.width.toFloat(), image.height.toFloat()),
+                dst = Rect.makeWH(targetWidth.toFloat(), targetHeight.toFloat()),
+                samplingMode = SamplingMode.LINEAR,
+                paint = null,
+                strict = false
+            )
+            surface.makeImageSnapshot().use { snapshot ->
+                return snapshot.toComposeImageBitmap()
+            }
+        }
+    }
 }
 
 private fun decodeSingleFrame(file: File): List<DesktopBannerFrame> {
     val image = ImageIO.read(file) ?: return emptyList()
-    return listOf(DesktopBannerFrame(image.toComposeImageBitmap(), 0L))
+    val scaled = downscaleIfNeeded(image, MAX_BANNER_DECODE_WIDTH)
+    val bitmap = scaled.toComposeImageBitmap()
+    if (scaled !== image) scaled.flush()
+    image.flush()
+    return listOf(DesktopBannerFrame(bitmap, 0L))
+}
+
+private fun downscaleIfNeeded(src: BufferedImage, maxWidth: Int): BufferedImage {
+    if (src.width <= maxWidth || maxWidth <= 0) return src
+    val targetWidth = maxWidth
+    val targetHeight = (src.height.toLong() * targetWidth / src.width).toInt().coerceAtLeast(1)
+    val type = if (src.colorModel.hasAlpha()) BufferedImage.TYPE_INT_ARGB else BufferedImage.TYPE_INT_RGB
+    val scaled = BufferedImage(targetWidth, targetHeight, type)
+    val g = scaled.createGraphics()
+    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+    g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+    g.drawImage(src, 0, 0, targetWidth, targetHeight, null)
+    g.dispose()
+    return scaled
 }
 
 private fun decodeGifFrames(file: File): List<DesktopBannerFrame> {
@@ -234,6 +584,10 @@ private fun loadDefaultBannerFrames(): List<DesktopBannerFrame> = runCatching {
         ?: return emptyList()
     stream.use { input ->
         val image = ImageIO.read(input) ?: return emptyList()
-        listOf(DesktopBannerFrame(image.toComposeImageBitmap(), 0L))
+        val scaled = downscaleIfNeeded(image, MAX_BANNER_DECODE_WIDTH)
+        val bitmap = scaled.toComposeImageBitmap()
+        if (scaled !== image) scaled.flush()
+        image.flush()
+        listOf(DesktopBannerFrame(bitmap, 0L))
     }
 }.getOrDefault(emptyList())

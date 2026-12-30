@@ -1,93 +1,146 @@
 package com.rapli.magivant
 
-import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import android.os.SystemClock
-import androidx.test.core.app.ActivityScenario
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.Espresso.pressBackUnconditionally
-import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
-import com.yalantis.ucrop.UCrop
-import com.yalantis.ucrop.UCropActivity
-import com.yalantis.ucrop.view.UCropView
-import java.io.File
+import com.rapli.magivant.image.CropAspectPreset
+import com.rapli.magivant.image.CropTransformState
+import com.rapli.magivant.ui.components.MagivantImageCropDialog
+import com.rapli.magivant.ui.util.clearCustomHeaderImage
+import com.rapli.magivant.ui.util.cropBitmap
+import com.rapli.magivant.ui.util.getHeaderImage
+import com.rapli.magivant.ui.util.saveCroppedHeaderBitmap
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import java.io.File
 
 class HeaderCropInteractionTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val files = mutableListOf<File>()
 
     @After
     fun tearDown() {
-        files.forEach { it.delete() }
+        runBlocking { context.clearCustomHeaderImage() }
     }
 
     @Test
-    fun cropActivity_opensAndSavesAStaticHeaderWithoutMissingRuntimeClasses() {
-        val source = createImage()
-        val destination = File.createTempFile("header_crop_result_", ".jpg", context.cacheDir).also { files += it }
-        val intent = UCrop.of(Uri.fromFile(source), Uri.fromFile(destination))
-            .withAspectRatio(16f, 9f)
-            .withMaxResultSize(1600, 900)
-            .getIntent(context)
-
-        ActivityScenario.launchActivityForResult<UCropActivity>(intent).use { scenario ->
-            awaitBitmap(scenario)
-            onView(withId(com.yalantis.ucrop.R.id.menu_crop)).perform(click())
-            val result = scenario.result
-            assertEquals(Activity.RESULT_OK, result.resultCode)
-            assertEquals(Uri.fromFile(destination), UCrop.getOutput(result.resultData))
-            assertTrue(destination.length() > 0)
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(destination.absolutePath, bounds)
-            assertEquals(16f / 9f, bounds.outWidth.toFloat() / bounds.outHeight, 0.02f)
+    fun cropDialog_confirmsAndSaves16By9Header() {
+        val source = Bitmap.createBitmap(640, 480, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(android.graphics.Color.BLUE)
         }
-    }
-
-    @Test
-    fun cancellingCrop_returnsWithoutWritingTheDestination() {
-        val source = createImage()
-        val destination = File.createTempFile("header_crop_cancel_", ".jpg", context.cacheDir).also { files += it }
-        val intent = UCrop.of(Uri.fromFile(source), Uri.fromFile(destination))
-            .withAspectRatio(16f, 9f)
-            .getIntent(context)
-
-        ActivityScenario.launchActivityForResult<UCropActivity>(intent).use { scenario ->
-            awaitBitmap(scenario)
-            pressBackUnconditionally()
-            assertEquals(Activity.RESULT_CANCELED, scenario.result.resultCode)
-            assertEquals(0L, destination.length())
-        }
-    }
-
-    private fun createImage(): File {
-        val source = File.createTempFile("header_crop_source_", ".jpg", context.cacheDir).also { files += it }
-        val bitmap = Bitmap.createBitmap(640, 480, Bitmap.Config.ARGB_8888)
+        var confirmedState: CropTransformState? = null
         try {
-            bitmap.eraseColor(android.graphics.Color.BLUE)
-            source.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it)) }
+            composeRule.setContent {
+                MaterialTheme {
+                    MagivantImageCropDialog(
+                        sourceBitmap = source,
+                        isSaving = false,
+                        onDismiss = {},
+                        onConfirm = { confirmedState = it }
+                    )
+                }
+            }
+            composeRule.onNodeWithText("Crop banner").assertIsDisplayed()
+            composeRule.onNodeWithText("Apply").performClick()
+            composeRule.waitForIdle()
+
+            val state = requireNotNull(confirmedState)
+            assertEquals(CropAspectPreset.BANNER_16_9, state.aspectPreset)
+
+            val savedUri = runBlocking { context.saveCroppedHeaderBitmap(source, state) }
+            val savedFile = File(requireNotNull(Uri.parse(savedUri).path))
+            assertTrue(savedFile.isFile && savedFile.length() > 0)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(savedFile.absolutePath, bounds)
+            assertEquals(640, bounds.outWidth)
+            assertEquals(360, bounds.outHeight)
+            assertEquals(savedUri, context.getHeaderImage())
         } finally {
-            bitmap.recycle()
+            source.recycle()
         }
-        return source
     }
 
-    private fun awaitBitmap(scenario: ActivityScenario<UCropActivity>) {
-        val deadline = SystemClock.uptimeMillis() + 10_000
-        var loaded = false
-        while (!loaded && SystemClock.uptimeMillis() < deadline) {
-            scenario.onActivity {
-                loaded = it.findViewById<UCropView>(com.yalantis.ucrop.R.id.ucrop).cropImageView.viewBitmap != null
-            }
-            if (!loaded) SystemClock.sleep(50)
+    @Test
+    fun cropDialog_cancelLeavesHeaderUnchanged() {
+        val source = Bitmap.createBitmap(640, 480, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(android.graphics.Color.RED)
         }
-        assertTrue("The selected header must load in the crop activity", loaded)
+        var dismissed = false
+        var confirmed = false
+        try {
+            composeRule.setContent {
+                MaterialTheme {
+                    MagivantImageCropDialog(
+                        sourceBitmap = source,
+                        isSaving = false,
+                        onDismiss = { dismissed = true },
+                        onConfirm = { confirmed = true }
+                    )
+                }
+            }
+            composeRule.onNodeWithContentDescription("Cancel crop").performClick()
+            composeRule.waitForIdle()
+
+            assertTrue(dismissed)
+            assertFalse(confirmed)
+        } finally {
+            source.recycle()
+        }
+    }
+
+    @Test
+    fun cropBitmap_supportsRotationAndSquareAspect() {
+        val source = Bitmap.createBitmap(800, 400, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(android.graphics.Color.GREEN)
+        }
+        val cropped = cropBitmap(
+            source = source,
+            state = CropTransformState(
+                rotationQuarterTurns = 1,
+                aspectPreset = CropAspectPreset.SQUARE_1_1
+            )
+        )
+        try {
+            assertEquals(400, cropped.width)
+            assertEquals(400, cropped.height)
+        } finally {
+            cropped.recycle()
+            source.recycle()
+        }
+    }
+
+    @Test
+    fun cropBitmap_supportsFreeCropAndFineRotation() {
+        val source = Bitmap.createBitmap(1000, 500, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(android.graphics.Color.YELLOW)
+        }
+        val cropped = cropBitmap(
+            source = source,
+            state = CropTransformState(
+                aspectPreset = CropAspectPreset.FREE,
+                freeAspectRatio = 2f,
+                fineRotationDegrees = 15f
+            )
+        )
+        try {
+            assertEquals(2f, cropped.width.toFloat() / cropped.height.toFloat(), 0.02f)
+        } finally {
+            cropped.recycle()
+            source.recycle()
+        }
     }
 }
