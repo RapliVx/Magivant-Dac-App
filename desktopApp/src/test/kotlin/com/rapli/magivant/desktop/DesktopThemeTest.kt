@@ -71,4 +71,10 @@ class DesktopThemeTest {
         prefs.putBoolean("dark_theme", false)
         assertEquals(ColorMode.LIGHT, DesktopThemePreferences.load(prefs).colorMode)
     }
+
+    @Test
+    fun quickToggleSwitchesStrictlyBetweenLightAndDarkNeverAmoled() {
+        assertEquals(ColorMode.LIGHT, toggleLightDarkMode(isCurrentlyDark = true))
+        assertEquals(ColorMode.DARK, toggleLightDarkMode(isCurrentlyDark = false))
+    }
 }

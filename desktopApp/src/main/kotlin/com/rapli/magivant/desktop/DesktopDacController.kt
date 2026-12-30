@@ -427,6 +427,8 @@ class DesktopDacController(
 
     fun clearError() = _uiState.update { it.copy(errorMessage = null) }
 
+    fun reportError(message: String) = showError(message)
+
     private fun showError(message: String) = _uiState.update { it.copy(errorMessage = message) }
 
     private fun launchDeviceOperation(operation: suspend () -> Unit): Job = scope.launch {

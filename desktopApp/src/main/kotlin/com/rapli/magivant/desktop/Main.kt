@@ -6,7 +6,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toComposeImageBitmap
@@ -25,14 +27,12 @@ import javax.imageio.ImageIO
 
 fun main() = application {
     val controller = remember { DesktopDacController() }
+    val bannerStorage = remember { DesktopBannerStorage() }
     val settings = remember { Preferences.userRoot().node("com/rapli/magivant-dac") }
     var themeSettings by remember { mutableStateOf(DesktopThemePreferences.load(settings)) }
-    var lastDarkMode by remember {
-        mutableStateOf(
-            if (themeSettings.colorMode == ColorMode.DARKAMOLED) ColorMode.DARKAMOLED else ColorMode.DARK
-        )
-    }
+    var customBannerPath by remember { mutableStateOf(bannerStorage.getBannerPath()) }
     var currentPage by remember { mutableStateOf(DesktopPage.DAC) }
+    val appScope = rememberCoroutineScope()
     val appIcon = remember { loadWindowIcon() }
 
     DisposableEffect(controller) {
@@ -87,9 +87,6 @@ fun main() = application {
                 onPageSelected = { currentPage = it },
                 themeSettings = themeSettings,
                 onUpdateColorMode = { mode ->
-                    if (mode == ColorMode.DARK || mode == ColorMode.DARKAMOLED) {
-                        lastDarkMode = mode
-                    }
                     themeSettings = themeSettings.copy(colorMode = mode)
                     DesktopThemePreferences.saveColorMode(settings, mode)
                 },
@@ -98,9 +95,24 @@ fun main() = application {
                     DesktopThemePreferences.saveKeyColor(settings, colorArgb)
                 },
                 onToggleQuickTheme = {
-                    val nextMode = if (themeMeta.isDark) ColorMode.LIGHT else lastDarkMode
+                    val nextMode = toggleLightDarkMode(themeMeta.isDark)
                     themeSettings = themeSettings.copy(colorMode = nextMode)
                     DesktopThemePreferences.saveColorMode(settings, nextMode)
+                },
+                customBannerPath = customBannerPath,
+                onSelectBannerFile = { file ->
+                    appScope.launch {
+                        runCatching { bannerStorage.saveBanner(file) }
+                            .onSuccess { savedPath -> customBannerPath = savedPath }
+                            .onFailure { err -> controller.reportError(err.message ?: "Cannot save banner image.") }
+                    }
+                },
+                onClearBanner = {
+                    appScope.launch {
+                        runCatching { bannerStorage.clearBanner() }
+                            .onSuccess { customBannerPath = null }
+                            .onFailure { err -> controller.reportError(err.message ?: "Cannot reset banner image.") }
+                    }
                 },
                 modifier = Modifier.fillMaxSize()
             )

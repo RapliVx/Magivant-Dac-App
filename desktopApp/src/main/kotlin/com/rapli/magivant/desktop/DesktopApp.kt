@@ -1,14 +1,20 @@
 package com.rapli.magivant.desktop
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -52,6 +58,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
@@ -74,14 +81,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -96,12 +104,17 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.materialkolor.rememberDynamicColorScheme
 import com.rapli.magivant.ui.DacPreset
@@ -139,13 +152,22 @@ fun DesktopApp(
     onUpdateColorMode: (ColorMode) -> Unit,
     onUpdateKeyColor: (Int) -> Unit,
     onToggleQuickTheme: () -> Unit,
+    customBannerPath: String?,
+    onSelectBannerFile: (File) -> Unit,
+    onClearBanner: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by controller.uiState.collectAsState()
     val presets by controller.presets.collectAsState()
     var selectedPreset by remember { mutableStateOf<DacPreset?>(null) }
+    var lastErrorMessage by remember { mutableStateOf(state.errorMessage) }
+    LaunchedEffect(state.errorMessage) {
+        state.errorMessage?.let { lastErrorMessage = it }
+    }
     val cs = MaterialTheme.colorScheme
     val themeMeta = LocalDesktopThemeMeta.current
+    val density = LocalDensity.current
+    val pageSlidePx = with(density) { 18.dp.roundToPx() }
     val outerChromeColor = if (themeMeta.isAmoled) {
         Color.Black
     } else if (themeMeta.isDark) {
@@ -177,52 +199,75 @@ fun DesktopApp(
                     .padding(end = 12.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                state.errorMessage?.let { message ->
-                    ErrorBanner(
-                        message = message,
-                        isConnected = state.hasDeviceState,
-                        onRetry = {
-                            controller.clearError()
-                            if (state.hasDeviceState) controller.refresh() else controller.connect()
-                        },
-                        onDismiss = controller::clearError
-                    )
+                AnimatedVisibility(
+                    visible = state.errorMessage != null,
+                    enter = expandVertically(DesktopMotion.defaultSpatialSpec()) + fadeIn(DesktopMotion.fastEffectsSpec()),
+                    exit = shrinkVertically(DesktopMotion.defaultSpatialSpec()) + fadeOut(DesktopMotion.fastEffectsSpec())
+                ) {
+                    (state.errorMessage ?: lastErrorMessage)?.let { message ->
+                        ErrorBanner(
+                            message = message,
+                            isConnected = state.hasDeviceState,
+                            onRetry = {
+                                controller.clearError()
+                                if (state.hasDeviceState) controller.refresh() else controller.connect()
+                            },
+                            onDismiss = controller::clearError
+                        )
+                    }
                 }
 
                 BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     val isWide = maxWidth >= 980.dp
-                    when (page) {
-                        DesktopPage.DAC -> DacWorkspace(
-                            state = state,
-                            presets = presets,
-                            isWide = isWide,
-                            controller = controller,
-                            onOpenPresets = { onPageSelected(DesktopPage.PRESETS) }
-                        )
-                        DesktopPage.PRESETS -> PresetsWorkspace(
-                            state = state,
-                            presets = presets,
-                            selectedPreset = selectedPreset,
-                            isWide = isWide,
-                            onSelectPreset = { selectedPreset = it },
-                            onSavePreset = controller::saveCurrentPreset,
-                            onApplyPreset = controller::applyPreset,
-                            onDeletePreset = { preset ->
-                                controller.deletePreset(preset)
-                                if (selectedPreset?.name == preset.name) selectedPreset = null
-                            },
-                            onImportPreset = controller::importPreset,
-                            onExportPreset = controller::exportPreset
-                        )
-                        DesktopPage.SETTINGS -> SettingsWorkspace(
-                            state = state,
-                            presets = presets,
-                            themeSettings = themeSettings,
-                            onUpdateColorMode = onUpdateColorMode,
-                            onUpdateKeyColor = onUpdateKeyColor,
-                            onUpdateVolumeLimit = controller::setMaxVolumeLimit,
-                            onSetStartupPreset = controller::setStartupPreset
-                        )
+                    AnimatedContent(
+                        targetState = page,
+                        transitionSpec = {
+                            val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                            (fadeIn(DesktopMotion.slowEffectsSpec()) +
+                                slideInVertically(DesktopMotion.slowSpatialSpec<IntOffset>()) { direction * pageSlidePx }) togetherWith
+                                (fadeOut(DesktopMotion.fastEffectsSpec()) +
+                                    slideOutVertically(DesktopMotion.slowSpatialSpec<IntOffset>()) { -direction * pageSlidePx })
+                        },
+                        label = "desktopPageContent"
+                    ) { activePage ->
+                        when (activePage) {
+                            DesktopPage.DAC -> DacWorkspace(
+                                state = state,
+                                presets = presets,
+                                isWide = isWide,
+                                customBannerPath = customBannerPath,
+                                controller = controller,
+                                onOpenPresets = { onPageSelected(DesktopPage.PRESETS) },
+                                onOpenSettings = { onPageSelected(DesktopPage.SETTINGS) }
+                            )
+                            DesktopPage.PRESETS -> PresetsWorkspace(
+                                state = state,
+                                presets = presets,
+                                selectedPreset = selectedPreset,
+                                isWide = isWide,
+                                onSelectPreset = { selectedPreset = it },
+                                onSavePreset = controller::saveCurrentPreset,
+                                onApplyPreset = controller::applyPreset,
+                                onDeletePreset = { preset ->
+                                    controller.deletePreset(preset)
+                                    if (selectedPreset?.name == preset.name) selectedPreset = null
+                                },
+                                onImportPreset = controller::importPreset,
+                                onExportPreset = controller::exportPreset
+                            )
+                            DesktopPage.SETTINGS -> SettingsWorkspace(
+                                state = state,
+                                presets = presets,
+                                themeSettings = themeSettings,
+                                customBannerPath = customBannerPath,
+                                onUpdateColorMode = onUpdateColorMode,
+                                onUpdateKeyColor = onUpdateKeyColor,
+                                onSelectBannerFile = onSelectBannerFile,
+                                onClearBanner = onClearBanner,
+                                onUpdateVolumeLimit = controller::setMaxVolumeLimit,
+                                onSetStartupPreset = controller::setStartupPreset
+                            )
+                        }
                     }
                 }
             }
@@ -325,11 +370,20 @@ private fun TopChromeBar(
 @Composable
 private fun StatusPill(state: DacUiState) {
     val cs = MaterialTheme.colorScheme
-    val dotColor = when {
-        state.isSyncing -> cs.primary
-        state.hasDeviceState -> cs.primary
-        else -> cs.outline
-    }
+    val dotColor by animateColorAsState(
+        targetValue = when {
+            state.isSyncing -> cs.primary
+            state.hasDeviceState -> cs.primary
+            else -> cs.outline
+        },
+        animationSpec = DesktopMotion.fastEffectsSpec(),
+        label = "statusDotColor"
+    )
+    val pillColor by animateColorAsState(
+        targetValue = if (state.hasDeviceState) cs.surfaceContainer else cs.surfaceContainerLow,
+        animationSpec = DesktopMotion.fastEffectsSpec(),
+        label = "statusPillColor"
+    )
     val text = when {
         state.isSyncing -> state.syncMessage.ifBlank { "Syncing..." }
         state.hasDeviceState -> {
@@ -340,7 +394,7 @@ private fun StatusPill(state: DacUiState) {
     }
     Surface(
         shape = RoundedCornerShape(50),
-        color = if (state.hasDeviceState) cs.surfaceContainer else cs.surfaceContainerLow
+        color = pillColor
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
@@ -353,13 +407,22 @@ private fun StatusPill(state: DacUiState) {
                     .clip(CircleShape)
                     .background(dotColor)
             )
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelMedium,
-                color = if (state.hasDeviceState) cs.onSurface else cs.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            AnimatedContent(
+                targetState = text,
+                transitionSpec = {
+                    (fadeIn(DesktopMotion.fastEffectsSpec()) togetherWith fadeOut(DesktopMotion.fastEffectsSpec()))
+                        .using(SizeTransform(sizeAnimationSpec = { _, _ -> DesktopMotion.defaultSpatialSpec() }))
+                },
+                label = "statusPillText"
+            ) { label ->
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (state.hasDeviceState) cs.onSurface else cs.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -372,54 +435,97 @@ private fun CompactNavigationRail(
     onToggleTheme: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
+    val itemOffsets = remember { mutableStateMapOf<Int, Float>() }
+    val selectedIndex = DesktopPage.entries.indexOf(currentPage)
+    val density = LocalDensity.current
+    val pillTopOffset = itemOffsets[selectedIndex] ?: 0f
+    val animatedPillY by animateFloatAsState(
+        targetValue = pillTopOffset,
+        animationSpec = DesktopMotion.fastSpatialSpec(),
+        label = "railIndicatorY"
+    )
+    val pillTopPaddingPx = with(density) { 6.dp.toPx() }
+
     Column(
         modifier = Modifier
             .width(80.dp)
             .fillMaxHeight()
             .padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        DesktopPage.entries.forEach { destination ->
-            val selected = destination == currentPage
-            val interactionSource = remember { MutableInteractionSource() }
+        Box(modifier = Modifier.fillMaxWidth()) {
+            if (itemOffsets.containsKey(selectedIndex)) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .graphicsLayer {
+                            translationY = animatedPillY + pillTopPaddingPx
+                        }
+                        .width(56.dp)
+                        .height(32.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(cs.secondaryContainer)
+                )
+            }
+
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        role = Role.Tab,
-                        onClick = { if (!selected) onPageSelected(destination) }
-                    )
-                    .semantics { this.selected = selected }
-                    .pointerHoverIcon(PointerIcon.Hand)
-                    .padding(vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (selected) cs.secondaryContainer else Color.Transparent,
-                    modifier = Modifier.width(56.dp).height(32.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = if (selected) destination.iconSelected else destination.iconOutlined,
-                            contentDescription = destination.title,
-                            tint = if (selected) cs.onSecondaryContainer else cs.onSurfaceVariant,
-                            modifier = Modifier.size(21.dp)
+                DesktopPage.entries.forEachIndexed { index, destination ->
+                    val selected = destination == currentPage
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val iconTint by animateColorAsState(
+                        targetValue = if (selected) cs.onSecondaryContainer else cs.onSurfaceVariant,
+                        animationSpec = DesktopMotion.fastEffectsSpec(),
+                        label = "railIconTint"
+                    )
+                    val labelColor by animateColorAsState(
+                        targetValue = if (selected) cs.onSurface else cs.onSurfaceVariant,
+                        animationSpec = DesktopMotion.fastEffectsSpec(),
+                        label = "railLabelColor"
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onPlaced { coords ->
+                                val y = coords.positionInParent().y
+                                if (itemOffsets[index] != y) itemOffsets[index] = y
+                            }
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                role = Role.Tab,
+                                onClick = { if (!selected) onPageSelected(destination) }
+                            )
+                            .semantics { this.selected = selected }
+                            .pointerHoverIcon(PointerIcon.Hand)
+                            .padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.width(56.dp).height(32.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (selected) destination.iconSelected else destination.iconOutlined,
+                                contentDescription = destination.title,
+                                tint = iconTint,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                        Text(
+                            text = destination.railLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = labelColor,
+                            maxLines = 1
                         )
                     }
                 }
-                Text(
-                    text = destination.railLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (selected) cs.onSurface else cs.onSurfaceVariant,
-                    maxLines = 1
-                )
             }
         }
 
@@ -429,11 +535,20 @@ private fun CompactNavigationRail(
             onClick = onToggleTheme,
             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
         ) {
-            Icon(
-                imageVector = if (isDarkTheme) Icons.Filled.LightMode else Icons.Outlined.DarkMode,
-                contentDescription = if (isDarkTheme) "Switch to light theme" else "Switch to dark theme",
-                tint = cs.onSurfaceVariant
-            )
+            AnimatedContent(
+                targetState = isDarkTheme,
+                transitionSpec = {
+                    (fadeIn(DesktopMotion.fastEffectsSpec()) + scaleIn(DesktopMotion.fastSpatialSpec(), initialScale = 0.75f)) togetherWith
+                        (fadeOut(DesktopMotion.fastEffectsSpec()) + scaleOut(DesktopMotion.fastSpatialSpec(), targetScale = 0.75f))
+                },
+                label = "quickThemeIcon"
+            ) { dark ->
+                Icon(
+                    imageVector = if (dark) Icons.Filled.LightMode else Icons.Outlined.DarkMode,
+                    contentDescription = if (dark) "Switch to light theme" else "Switch to dark theme",
+                    tint = cs.onSurfaceVariant
+                )
+            }
         }
     }
 }
@@ -443,60 +558,99 @@ private fun DacWorkspace(
     state: DacUiState,
     presets: List<DacPreset>,
     isWide: Boolean,
+    customBannerPath: String?,
     controller: DesktopDacController,
-    onOpenPresets: () -> Unit
+    onOpenPresets: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
     val themeMeta = LocalDesktopThemeMeta.current
     val primaryPaneColor = if (themeMeta.isAmoled) Color.Black else if (themeMeta.isDark) cs.surface else cs.surfaceContainerLowest
     val companionPaneColor = cs.surfaceContainerLow
 
-    if (!state.hasDeviceState) {
-        RoundedPane(color = primaryPaneColor, isPrimary = true, modifier = Modifier.fillMaxSize()) {
-            DisconnectedPaneContent(
-                isSyncing = state.isSyncing,
-                syncMessage = state.syncMessage,
-                onConnect = controller::connect
-            )
-        }
-        return
-    }
-
-    if (isWide) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            RoundedPane(
-                color = primaryPaneColor,
-                isPrimary = true,
-                modifier = Modifier.weight(1.35f).fillMaxHeight()
+    AnimatedContent(
+        targetState = state.hasDeviceState,
+        transitionSpec = {
+            (fadeIn(DesktopMotion.slowEffectsSpec()) + scaleIn(DesktopMotion.defaultSpatialSpec(), initialScale = 0.98f)) togetherWith
+                fadeOut(DesktopMotion.fastEffectsSpec())
+        },
+        label = "dacConnectionTransition"
+    ) { hasDevice ->
+        if (!hasDevice) {
+            RoundedPane(color = primaryPaneColor, isPrimary = true, modifier = Modifier.fillMaxSize()) {
+                DisconnectedPaneContent(
+                    state = state,
+                    presetCount = presets.size,
+                    onConnect = controller::connect,
+                    onOpenPresets = onOpenPresets,
+                    onOpenSettings = onOpenSettings
+                )
+            }
+        } else if (isWide) {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                RoundedPane(
+                    color = primaryPaneColor,
+                    isPrimary = true,
+                    modifier = Modifier.weight(1.35f).fillMaxHeight()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp)
+                    ) {
+                        PaneHeader("DAC controls", "Adjust hardware attenuation, channel balance, and processing.")
+                        VolumeAndBalanceList(state, controller)
+                        HardwareProcessingList(state, controller)
+                    }
+                }
+
+                RoundedPane(
+                    color = companionPaneColor,
+                    isPrimary = false,
+                    modifier = Modifier.weight(0.65f).widthIn(min = 276.dp, max = 360.dp).fillMaxHeight()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        DesktopBannerCard(
+                            customBannerPath = customBannerPath,
+                            modifier = Modifier.fillMaxWidth().height(164.dp)
+                        )
+                        SignalInfoCard(state)
+                        QuickPresetsCard(
+                            state = state,
+                            presets = presets,
+                            onApplyPreset = controller::applyPreset,
+                            onOpenPresets = onOpenPresets
+                        )
+                    }
+                }
+            }
+        } else {
+            RoundedPane(color = primaryPaneColor, isPrimary = true, modifier = Modifier.fillMaxSize()) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(24.dp),
+                        .padding(22.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
                     PaneHeader("DAC controls", "Adjust hardware attenuation, channel balance, and processing.")
+                    DesktopBannerCard(
+                        customBannerPath = customBannerPath,
+                        modifier = Modifier.fillMaxWidth().height(180.dp)
+                    )
                     VolumeAndBalanceList(state, controller)
                     HardwareProcessingList(state, controller)
-                }
-            }
-
-            RoundedPane(
-                color = companionPaneColor,
-                isPrimary = false,
-                modifier = Modifier.weight(0.65f).widthIn(min = 276.dp, max = 360.dp).fillMaxHeight()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
                     SignalInfoCard(state)
                     QuickPresetsCard(
                         state = state,
@@ -507,97 +661,180 @@ private fun DacWorkspace(
                 }
             }
         }
-    } else {
-        RoundedPane(color = primaryPaneColor, isPrimary = true, modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
-            ) {
-                PaneHeader("DAC controls", "Adjust hardware attenuation, channel balance, and processing.")
-                VolumeAndBalanceList(state, controller)
-                HardwareProcessingList(state, controller)
-                SignalInfoCard(state)
-                QuickPresetsCard(
-                    state = state,
-                    presets = presets,
-                    onApplyPreset = controller::applyPreset,
-                    onOpenPresets = onOpenPresets
-                )
-            }
-        }
     }
 }
 
 @Composable
 private fun DisconnectedPaneContent(
-    isSyncing: Boolean,
-    syncMessage: String,
-    onConnect: () -> Unit
+    state: DacUiState,
+    presetCount: Int,
+    onConnect: () -> Unit,
+    onOpenPresets: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
+    val maxLimitDb = Cs43198Spec.formatDbFs(DacVolume.registerValues[state.maxVolumeIndex])
+
     Box(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(28.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier.widthIn(max = 460.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                shape = CircleShape,
-                color = cs.surfaceContainer,
-                modifier = Modifier.size(68.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    if (isSyncing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(28.dp),
-                            strokeWidth = 3.dp,
-                            color = cs.primary
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Filled.Usb,
-                            contentDescription = null,
-                            tint = cs.primary,
-                            modifier = Modifier.size(30.dp)
-                        )
+            DesktopExpressiveList(
+                content = listOf(
+                    {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 28.dp, vertical = 26.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(22.dp),
+                                color = cs.primaryContainer,
+                                modifier = Modifier.size(68.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    AnimatedContent(
+                                        targetState = state.isSyncing,
+                                        transitionSpec = {
+                                            (fadeIn(DesktopMotion.fastEffectsSpec()) + scaleIn(DesktopMotion.fastSpatialSpec(), initialScale = 0.8f)) togetherWith
+                                                (fadeOut(DesktopMotion.fastEffectsSpec()) + scaleOut(DesktopMotion.fastSpatialSpec(), targetScale = 0.8f))
+                                        },
+                                        label = "disconnectedIconState"
+                                    ) { syncing ->
+                                        if (syncing) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(28.dp),
+                                                strokeWidth = 3.dp,
+                                                color = cs.onPrimaryContainer
+                                            )
+                                        } else {
+                                            Icon(
+                                                imageVector = Icons.Filled.Usb,
+                                                contentDescription = null,
+                                                tint = cs.onPrimaryContainer,
+                                                modifier = Modifier.size(30.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            Text(
+                                text = if (state.isSyncing) "Looking for Magivant DAC..." else "No Magivant DAC connected",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = cs.onSurface,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = if (state.isSyncing) {
+                                    state.syncMessage.ifBlank { "Reading device descriptors and hardware registers." }
+                                } else {
+                                    "Plug in your Leteciel Magivant USB DAC and scan to load volume, channel trim, gain, filter, and LED controls."
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = cs.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                            Row(
+                                modifier = Modifier.padding(top = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Button(
+                                    onClick = onConnect,
+                                    enabled = !state.isSyncing,
+                                    shape = DesktopConnectedShapes.horizontalButtonShape(0, 2),
+                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                                ) {
+                                    Icon(Icons.Filled.Usb, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(if (state.isSyncing) "Scanning..." else "Scan and connect")
+                                }
+                                FilledTonalButton(
+                                    onClick = onOpenPresets,
+                                    shape = DesktopConnectedShapes.horizontalButtonShape(1, 2),
+                                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                                ) {
+                                    Icon(Icons.Outlined.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(if (presetCount > 0) "Presets ($presetCount)" else "Presets")
+                                }
+                            }
+                        }
+                    },
+                    {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            InfoRow("Supported USB IDs", "2FC6:F13A  |  2FC6:F13B")
+                            InfoRow("Max volume cap", "${state.maxVolumeIndex}/60 ($maxLimitDb)")
+                            InfoRow("Startup preset", state.startupPresetName.ifEmpty { "Keep hardware state" })
+                        }
+                    }
+                )
+            )
+
+            DesktopExpressiveList(
+                content = listOf {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = cs.secondaryContainer,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Filled.Usb,
+                                    contentDescription = null,
+                                    tint = cs.onSecondaryContainer,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "Linux USB access",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = cs.onSurface
+                            )
+                            Text(
+                                text = "Requires 70-magivant-dac.rules (via linux/install-udev-rule.sh). Reconnect the DAC after installing.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = cs.onSurfaceVariant
+                            )
+                        }
+                        TextButton(
+                            onClick = onOpenSettings,
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                        ) {
+                            Text("Settings")
+                        }
                     }
                 }
-            }
-            Text(
-                text = if (isSyncing) "Looking for Magivant DAC..." else "No Magivant DAC connected",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = cs.onSurface
-            )
-            Text(
-                text = if (isSyncing) {
-                    syncMessage.ifBlank { "Reading device descriptors and hardware registers." }
-                } else {
-                    "Plug in a supported Magivant USB DAC (2FC6:F13A or 2FC6:F13B) and scan to load its hardware settings."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = cs.onSurfaceVariant
-            )
-            Spacer(Modifier.height(4.dp))
-            Button(
-                onClick = onConnect,
-                enabled = !isSyncing,
-                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
-            ) {
-                Icon(Icons.Filled.Usb, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(if (isSyncing) "Scanning..." else "Scan and connect")
-            }
-            Text(
-                text = "Linux requires the Magivant udev rule (70-magivant-dac.rules) before a regular user can open the USB control interface.",
-                style = MaterialTheme.typography.bodySmall,
-                color = cs.onSurfaceVariant
             )
         }
     }
@@ -642,8 +879,8 @@ private fun VolumeAndBalanceList(state: DacUiState, controller: DesktopDacContro
                             supporting = "$db  |  $vrms  |  Reg $regHex" + if (state.isVolumePending) "  |  Updating..." else ""
                         )
                     }
-                    Slider(
-                        value = dragVolValue.coerceIn(0f, state.maxVolumeIndex.toFloat()),
+                    DesktopSlider(
+                        value = state.volumeIndex.coerceIn(0, state.maxVolumeIndex).toFloat(),
                         onValueChange = {
                             isDraggingVol = true
                             dragVolValue = it
@@ -654,6 +891,7 @@ private fun VolumeAndBalanceList(state: DacUiState, controller: DesktopDacContro
                         },
                         valueRange = 0f..state.maxVolumeIndex.toFloat(),
                         steps = (state.maxVolumeIndex - 1).coerceAtLeast(0),
+                        isPending = state.isVolumePending,
                         enabled = !state.isSyncing,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -707,7 +945,11 @@ private fun VolumeAndBalanceList(state: DacUiState, controller: DesktopDacContro
                             title = "L / R Channel Trim",
                             supporting = Cs43198Spec.formatBalanceDb(displayBalance) + if (state.isBalancePending) "  |  Updating..." else ""
                         )
-                        if (state.balanceBaseValue != 0) {
+                        AnimatedVisibility(
+                            visible = state.balanceBaseValue != 0,
+                            enter = fadeIn(DesktopMotion.fastEffectsSpec()) + scaleIn(DesktopMotion.fastSpatialSpec(), initialScale = 0.85f),
+                            exit = fadeOut(DesktopMotion.fastEffectsSpec()) + scaleOut(DesktopMotion.fastSpatialSpec(), targetScale = 0.85f)
+                        ) {
                             TextButton(
                                 onClick = { controller.setBalance(0) },
                                 enabled = !state.isSyncing,
@@ -717,8 +959,8 @@ private fun VolumeAndBalanceList(state: DacUiState, controller: DesktopDacContro
                             }
                         }
                     }
-                    Slider(
-                        value = dragBalValue.coerceIn(-10f, 10f),
+                    DesktopSlider(
+                        value = state.balanceBaseValue.toFloat().coerceIn(-10f, 10f),
                         onValueChange = {
                             isDraggingBal = true
                             dragBalValue = it
@@ -729,6 +971,7 @@ private fun VolumeAndBalanceList(state: DacUiState, controller: DesktopDacContro
                         },
                         valueRange = -10f..10f,
                         steps = 19,
+                        isPending = state.isBalancePending,
                         enabled = !state.isSyncing,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -882,11 +1125,21 @@ private fun QuickPresetsCard(
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 presets.forEachIndexed { index, preset ->
                     val isActive = state.activePresetName == preset.name
+                    val rowBg by animateColorAsState(
+                        targetValue = if (isActive) cs.secondaryContainer else cs.surfaceContainer,
+                        animationSpec = DesktopMotion.fastEffectsSpec(),
+                        label = "quickPresetBg"
+                    )
+                    val titleColor by animateColorAsState(
+                        targetValue = if (isActive) cs.onSecondaryContainer else cs.onSurface,
+                        animationSpec = DesktopMotion.fastEffectsSpec(),
+                        label = "quickPresetTitle"
+                    )
                     Surface(
                         onClick = { onApplyPreset(preset) },
                         enabled = state.hasDeviceState && !state.isSyncing,
                         shape = DesktopConnectedShapes.verticalItemShape(index, presets.size),
-                        color = if (isActive) cs.secondaryContainer else cs.surfaceContainer,
+                        color = rowBg,
                         modifier = Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)
                     ) {
                         Row(
@@ -899,7 +1152,7 @@ private fun QuickPresetsCard(
                                     text = preset.name,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isActive) cs.onSecondaryContainer else cs.onSurface,
+                                    color = titleColor,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -981,17 +1234,27 @@ private fun PresetsWorkspace(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     SavePresetCard(state = state, onSavePreset = onSavePreset)
-                    selectedPreset?.let { preset ->
-                        SelectedPresetDetailCard(
-                            preset = preset,
-                            canApply = state.hasDeviceState && !state.isSyncing,
-                            onApply = { onApplyPreset(preset) },
-                            onExport = {
-                                chooseJsonFile("Export Magivant preset", AwtFileDialog.SAVE)?.let { file ->
-                                    onExportPreset(file.withJsonExtension(), preset)
+                    var lastSelectedPreset by remember { mutableStateOf(selectedPreset) }
+                    LaunchedEffect(selectedPreset) {
+                        selectedPreset?.let { lastSelectedPreset = it }
+                    }
+                    AnimatedVisibility(
+                        visible = selectedPreset != null,
+                        enter = expandVertically(DesktopMotion.defaultSpatialSpec()) + fadeIn(DesktopMotion.fastEffectsSpec()),
+                        exit = shrinkVertically(DesktopMotion.defaultSpatialSpec()) + fadeOut(DesktopMotion.fastEffectsSpec())
+                    ) {
+                        (selectedPreset ?: lastSelectedPreset)?.let { preset ->
+                            SelectedPresetDetailCard(
+                                preset = preset,
+                                canApply = state.hasDeviceState && !state.isSyncing,
+                                onApply = { onApplyPreset(preset) },
+                                onExport = {
+                                    chooseJsonFile("Export Magivant preset", AwtFileDialog.SAVE)?.let { file ->
+                                        onExportPreset(file.withJsonExtension(), preset)
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }
@@ -1194,10 +1457,15 @@ private fun PresetListContent(
                 val isSelected = selectedPreset?.name == preset.name
                 val isActive = state.activePresetName == preset.name
                 val isStartup = state.startupPresetName == preset.name
+                val rowBg by animateColorAsState(
+                    targetValue = if (isSelected) cs.secondaryContainer else cs.surfaceContainer,
+                    animationSpec = DesktopMotion.fastEffectsSpec(),
+                    label = "presetRowBg"
+                )
                 Surface(
                     onClick = { onSelectPreset(if (isSelected) null else preset) },
                     shape = DesktopConnectedShapes.verticalItemShape(index, presets.size),
-                    color = if (isSelected) cs.secondaryContainer else cs.surfaceContainer,
+                    color = rowBg,
                     modifier = Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)
                 ) {
                     Row(
@@ -1270,8 +1538,11 @@ private fun SettingsWorkspace(
     state: DacUiState,
     presets: List<DacPreset>,
     themeSettings: DesktopThemeSettings,
+    customBannerPath: String?,
     onUpdateColorMode: (ColorMode) -> Unit,
     onUpdateKeyColor: (Int) -> Unit,
+    onSelectBannerFile: (File) -> Unit,
+    onClearBanner: () -> Unit,
     onUpdateVolumeLimit: (Int) -> Unit,
     onSetStartupPreset: (String) -> Unit
 ) {
@@ -1375,10 +1646,25 @@ private fun SettingsWorkspace(
                                     ColorMode.DARK -> Icons.Filled.Brightness3
                                     ColorMode.DARKAMOLED -> Icons.Filled.Brightness1
                                 }
+                                val animatedShape = rememberAnimatedHorizontalButtonShape(
+                                    index = index,
+                                    count = ColorMode.entries.size,
+                                    selected = isSelected
+                                )
+                                val containerColor by animateColorAsState(
+                                    targetValue = if (isSelected) cs.primaryContainer else cs.surfaceContainerHigh,
+                                    animationSpec = DesktopMotion.fastEffectsSpec(),
+                                    label = "themeModeBg"
+                                )
+                                val contentColor by animateColorAsState(
+                                    targetValue = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant,
+                                    animationSpec = DesktopMotion.fastEffectsSpec(),
+                                    label = "themeModeFg"
+                                )
                                 Surface(
                                     onClick = { onUpdateColorMode(mode) },
-                                    shape = DesktopConnectedShapes.horizontalButtonShape(index, ColorMode.entries.size, selected = isSelected),
-                                    color = if (isSelected) cs.primaryContainer else cs.surfaceContainerHigh,
+                                    shape = animatedShape,
+                                    color = containerColor,
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(48.dp)
@@ -1396,7 +1682,7 @@ private fun SettingsWorkspace(
                                         Icon(
                                             imageVector = icon,
                                             contentDescription = null,
-                                            tint = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant,
+                                            tint = contentColor,
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Spacer(Modifier.width(6.dp))
@@ -1404,9 +1690,65 @@ private fun SettingsWorkspace(
                                             text = mode.label,
                                             style = MaterialTheme.typography.labelLarge,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant,
+                                            color = contentColor,
                                             maxLines = 1
                                         )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                )
+
+                DesktopExpressiveList(
+                    title = "Banner",
+                    content = listOf {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(18.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(18.dp)
+                        ) {
+                            DesktopBannerCard(
+                                customBannerPath = customBannerPath,
+                                modifier = Modifier.width(240.dp).height(135.dp),
+                                onClick = { chooseImageFile("Select Magivant DAC banner")?.let(onSelectBannerFile) }
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Header banner",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = cs.onSurface
+                                )
+                                Text(
+                                    text = if (customBannerPath != null) {
+                                        "Custom image active (${File(customBannerPath).name}). Supports PNG, JPG, GIF, BMP, and WebP up to 20 MB."
+                                    } else {
+                                        "Default Leteciel Magivant banner. Click the preview or choose a custom image or animated GIF."
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = cs.onSurfaceVariant
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    FilledTonalButton(
+                                        onClick = { chooseImageFile("Select Magivant DAC banner")?.let(onSelectBannerFile) },
+                                        shape = DesktopConnectedShapes.horizontalButtonShape(0, 2),
+                                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                                    ) {
+                                        Icon(Icons.Filled.Image, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Choose image / GIF")
+                                    }
+                                    OutlinedButton(
+                                        onClick = onClearBanner,
+                                        enabled = customBannerPath != null,
+                                        shape = DesktopConnectedShapes.horizontalButtonShape(1, 2),
+                                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                                    ) {
+                                        Text("Reset default")
                                     }
                                 }
                             }
@@ -1429,7 +1771,7 @@ private fun SettingsWorkspace(
                                     Text("Maximum volume limit", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
                                     Text("${limit.roundToInt()} / 60 ($limitDb)", style = MaterialTheme.typography.bodySmall, color = cs.primary, fontWeight = FontWeight.SemiBold)
                                 }
-                                Slider(
+                                DesktopSlider(
                                     value = limit,
                                     onValueChange = { limit = it },
                                     onValueChangeFinished = { onUpdateVolumeLimit(limit.roundToInt()) },
@@ -1543,7 +1885,7 @@ private fun DesktopColorButton(
         isDark = isDark,
         isAmoled = isAmoled
     )
-    val colorSpec = tween<Color>(durationMillis = 250)
+    val colorSpec = DesktopMotion.slowEffectsSpec<Color>()
     val surfaceContainer by animateColorAsState(swatchScheme.surfaceContainer, colorSpec, label = "paletteSurface")
     val primary by animateColorAsState(swatchScheme.primary, colorSpec, label = "palettePrimary")
     val onPrimary by animateColorAsState(swatchScheme.onPrimary, colorSpec, label = "paletteOnPrimary")
@@ -1552,12 +1894,12 @@ private fun DesktopColorButton(
 
     val innerCornerRadius by animateDpAsState(
         targetValue = if (isSelected) 21.dp else 14.dp,
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = DesktopMotion.fastSpatialSpec(),
         label = "innerCornerRadius"
     )
     val scale by animateFloatAsState(
-        targetValue = if (isSelected) 1.06f else 1.0f,
-        animationSpec = tween(durationMillis = 200),
+        targetValue = if (isSelected) 1.1f else 1.0f,
+        animationSpec = DesktopMotion.fastSpatialSpec(),
         label = "colorButtonScale"
     )
 
@@ -1600,8 +1942,8 @@ private fun DesktopColorButton(
             ) {
                 AnimatedVisibility(
                     visible = isSelected,
-                    enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.8f),
-                    exit = fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.8f)
+                    enter = fadeIn(DesktopMotion.fastEffectsSpec()) + scaleIn(DesktopMotion.fastSpatialSpec(), initialScale = 0.8f),
+                    exit = fadeOut(DesktopMotion.fastEffectsSpec()) + scaleOut(DesktopMotion.fastSpatialSpec(), targetScale = 0.8f)
                 ) {
                     Box(
                         modifier = Modifier
@@ -1627,8 +1969,8 @@ private fun DesktopColorButton(
                 }
                 AnimatedVisibility(
                     visible = !isSelected,
-                    enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.8f),
-                    exit = fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.8f)
+                    enter = fadeIn(DesktopMotion.fastEffectsSpec()) + scaleIn(DesktopMotion.fastSpatialSpec(), initialScale = 0.8f),
+                    exit = fadeOut(DesktopMotion.fastEffectsSpec()) + scaleOut(DesktopMotion.fastSpatialSpec(), targetScale = 0.8f)
                 ) {
                     Box(
                         modifier = Modifier
@@ -1715,6 +2057,11 @@ private fun DropdownSetting(
 ) {
     val cs = MaterialTheme.colorScheme
     var expanded by remember { mutableStateOf(false) }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded && enabled) 180f else 0f,
+        animationSpec = DesktopMotion.fastSpatialSpec(),
+        label = "dropdownChevron"
+    )
     Box(modifier = modifier) {
         Surface(
             onClick = { if (enabled) expanded = true },
@@ -1730,9 +2077,23 @@ private fun DropdownSetting(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = cs.onSurface)
-                    Text(value, style = MaterialTheme.typography.bodySmall, color = cs.primary)
+                    AnimatedContent(
+                        targetState = value,
+                        transitionSpec = {
+                            (fadeIn(DesktopMotion.fastEffectsSpec()) togetherWith fadeOut(DesktopMotion.fastEffectsSpec()))
+                                .using(SizeTransform(sizeAnimationSpec = { _, _ -> DesktopMotion.fastSpatialSpec() }))
+                        },
+                        label = "dropdownSelection"
+                    ) { label ->
+                        Text(label, style = MaterialTheme.typography.bodySmall, color = cs.primary)
+                    }
                 }
-                Icon(Icons.Filled.ExpandMore, contentDescription = null, tint = cs.onSurfaceVariant)
+                Icon(
+                    imageVector = Icons.Filled.ExpandMore,
+                    contentDescription = null,
+                    tint = cs.onSurfaceVariant,
+                    modifier = Modifier.graphicsLayer { rotationZ = chevronRotation }
+                )
             }
         }
         DropdownMenu(expanded = expanded && enabled, onDismissRequest = { expanded = false }) {
@@ -1801,6 +2162,18 @@ private fun ErrorBanner(
             }
         }
     }
+}
+
+private fun chooseImageFile(title: String): File? {
+    val dialog = AwtFileDialog(null as Frame?, title, AwtFileDialog.LOAD).apply {
+        isMultipleMode = false
+        filenameFilter = FilenameFilter { _, name ->
+            val ext = name.substringAfterLast('.', missingDelimiterValue = "").lowercase()
+            ext in DesktopBannerStorage.supportedExtensions
+        }
+    }
+    dialog.isVisible = true
+    return dialog.file?.let { File(dialog.directory ?: ".", it) }
 }
 
 private fun chooseJsonFile(title: String, mode: Int): File? {

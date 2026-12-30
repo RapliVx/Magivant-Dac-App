@@ -1,6 +1,5 @@
 package com.rapli.magivant.desktop
 
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -78,6 +77,9 @@ val keyColorOptions = listOf(
 
 val fallbackDesktopSeedColor: Color = Blue
 
+fun toggleLightDarkMode(isCurrentlyDark: Boolean): ColorMode =
+    if (isCurrentlyDark) ColorMode.LIGHT else ColorMode.DARK
+
 data class DesktopThemeSettings(
     val colorMode: ColorMode = ColorMode.SYSTEM,
     val keyColor: Int = DYNAMIC_KEY_COLOR
@@ -145,7 +147,7 @@ fun MagivantDesktopTheme(
     )
     val animatedColorScheme = animateColorScheme(
         colorScheme = colorScheme,
-        animationSpec = { tween(durationMillis = 300) }
+        animationSpec = { DesktopMotion.slowEffectsSpec() }
     )
 
     CompositionLocalProvider(
