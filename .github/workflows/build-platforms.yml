@@ -204,12 +204,23 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' && github.event_name != 'release' }}
 
-      - name: Install Debian and RPM packaging tools
+      - name: Install Linux packaging tools
         if: ${{ inputs.release || inputs.package-linux }}
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install --yes fakeroot dpkg-dev rpm
+          sudo apt-get install --yes fakeroot dpkg-dev rpm libarchive-tools zstd desktop-file-utils file
+
+      - name: Download appimagetool
+        if: ${{ inputs.release || inputs.package-linux }}
+        env:
+          LINUX_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --retry-delay 5 \
+            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${LINUX_ARCH}.AppImage" \
+            -o "$RUNNER_TEMP/appimagetool.AppImage"
+          chmod +x "$RUNNER_TEMP/appimagetool.AppImage"
 
       - name: Test and build Linux desktop
         env:
@@ -269,6 +280,11 @@ jobs:
             mapfile -t RPM_PACKAGES < <(find desktopApp/build/compose/binaries/main -type f -name '*.rpm')
             test "${#RPM_PACKAGES[@]}" -eq 1
             cp "${RPM_PACKAGES[0]}" "$ARTIFACT_DIR/"
+
+            PKGREL="$(sed -n 's/^pkgrel=//p' linux/PKGBUILD | head -n1)"
+            test -n "$PKGREL"
+            bash linux/package-arch-from-appimage.sh "$APP_IMAGE" "$VERSION" "$PKGREL" "$LINUX_ARCH" "$ARTIFACT_DIR"
+            bash linux/package-appimage.sh "$APP_IMAGE" "$VERSION" "$LINUX_ARCH" "$ARTIFACT_DIR" "$RUNNER_TEMP/appimagetool.AppImage"
           fi
 
           {

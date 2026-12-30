@@ -119,7 +119,7 @@ jobs:
                     desktopApp/*)
                       LINUX="true"
                       ;;
-                    linux/PKGBUILD|linux/70-magivant-dac.rules|linux/install-udev-rule.sh|linux/install-linux.sh|linux/uninstall-linux.sh)
+                    linux/PKGBUILD|linux/70-magivant-dac.rules|linux/install-udev-rule.sh|linux/install-linux.sh|linux/uninstall-linux.sh|linux/package-arch-from-appimage.sh|linux/package-appimage.sh)
                       LINUX="true"
                       PACKAGE_LINUX="true"
                       ;;
