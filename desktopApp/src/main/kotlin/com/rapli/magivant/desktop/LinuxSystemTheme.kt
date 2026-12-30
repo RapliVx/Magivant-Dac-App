@@ -124,6 +124,48 @@ object LinuxSystemThemeDetector {
         return SystemAccentInfo(null, "Default")
     }
 
+    internal fun defaultConfigHome(): File {
+        val xdg = System.getenv("XDG_CONFIG_HOME")?.takeIf(String::isNotBlank)
+        return if (xdg != null) File(xdg) else File(System.getProperty("user.home"), ".config")
+    }
+
+    internal fun defaultCacheHome(): File {
+        val xdg = System.getenv("XDG_CACHE_HOME")?.takeIf(String::isNotBlank)
+        return if (xdg != null) File(xdg) else File(System.getProperty("user.home"), ".cache")
+    }
+
+    internal fun readPortalColorScheme(): Boolean? = runCommand(
+        listOf(
+            "gdbus", "call", "--session",
+            "--dest", "org.freedesktop.portal.Desktop",
+            "--object-path", "/org/freedesktop/portal/desktop",
+            "--method", "org.freedesktop.portal.Settings.Read",
+            "org.freedesktop.appearance", "color-scheme"
+        )
+    )?.let(::parsePortalColorScheme)
+
+    internal fun readPortalAccentColor(): Color? = runCommand(
+        listOf(
+            "gdbus", "call", "--session",
+            "--dest", "org.freedesktop.portal.Desktop",
+            "--object-path", "/org/freedesktop/portal/desktop",
+            "--method", "org.freedesktop.portal.Settings.Read",
+            "org.freedesktop.appearance", "accent-color"
+        )
+    )?.let(::parsePortalAccentColor)
+
+    internal fun readGnomeAccent(desktopEnv: String?): Color? {
+        val lowerDe = desktopEnv?.lowercase().orEmpty()
+        val isGnomeFamily = listOf("gnome", "ubuntu", "budgie", "cinnamon", "pantheon").any { it in lowerDe }
+        if (!isGnomeFamily) return null
+        return runCommand(listOf("gsettings", "get", "org.gnome.desktop.interface", "accent-color"))
+            ?.let(::parseGnomeAccentName)
+    }
+
+    internal fun readFileSafely(file: File): String? = runCatching {
+        if (file.isFile && file.length() in 1..(256 * 1024)) file.readText() else null
+    }.getOrNull()
+
     fun parsePortalAccentColor(output: String): Color? {
         val match = portalTupleRegex.find(output) ?: return null
         val r = match.groupValues[1].toFloatOrNull() ?: return null
@@ -243,20 +285,6 @@ object LinuxSystemThemeDetector {
         return null
     }
 
-    private fun defaultConfigHome(): File {
-        val xdg = System.getenv("XDG_CONFIG_HOME")?.takeIf(String::isNotBlank)
-        return if (xdg != null) File(xdg) else File(System.getProperty("user.home"), ".config")
-    }
-
-    private fun defaultCacheHome(): File {
-        val xdg = System.getenv("XDG_CACHE_HOME")?.takeIf(String::isNotBlank)
-        return if (xdg != null) File(xdg) else File(System.getProperty("user.home"), ".cache")
-    }
-
-    private fun readFileSafely(file: File): String? = runCatching {
-        if (file.isFile && file.length() in 1..(256 * 1024)) file.readText() else null
-    }.getOrNull()
-
     private fun runCommand(command: List<String>): String? = runCatching {
         val process = ProcessBuilder(command)
             .redirectErrorStream(false)
@@ -271,13 +299,107 @@ object LinuxSystemThemeDetector {
     }.getOrNull()
 }
 
+internal class LinuxSystemThemePoller(
+    private val configHome: File = LinuxSystemThemeDetector.defaultConfigHome(),
+    private val cacheHome: File = LinuxSystemThemeDetector.defaultCacheHome(),
+    private val desktopEnv: String? = System.getenv("XDG_CURRENT_DESKTOP"),
+    private val colorSchemeIntervalMs: Long = 5000L,
+    private val portalAccentRetryMs: Long = 60_000L
+) {
+    private data class FileStamp(val exists: Boolean, val lastModified: Long, val length: Long)
+
+    private val gtk4File = File(configHome, "gtk-4.0/gtk.css")
+    private val gtk3File = File(configHome, "gtk-3.0/gtk.css")
+    private val kdeFile = File(configHome, "kdeglobals")
+    private val pywalFile = File(cacheHome, "wal/colors.json")
+
+    private var lastStamps: List<FileStamp>? = null
+    private var cachedFileAccent: SystemAccentInfo = SystemAccentInfo(null, "Default")
+    private var lastColorSchemeCheckMs: Long = -1L
+    private var cachedPrefersDark: Boolean? = null
+    private var lastPortalAccentCheckMs: Long = -1L
+    private var portalAccentSupported: Boolean = true
+    private var cachedPortalAccent: Color? = null
+
+    fun poll(nowMs: Long = System.currentTimeMillis()): LinuxSystemAppearance {
+        if (lastColorSchemeCheckMs < 0L || nowMs - lastColorSchemeCheckMs >= colorSchemeIntervalMs) {
+            cachedPrefersDark = LinuxSystemThemeDetector.readPortalColorScheme()
+            lastColorSchemeCheckMs = nowMs
+        }
+
+        val shouldCheckPortalAccent = lastPortalAccentCheckMs < 0L ||
+            (portalAccentSupported && nowMs - lastPortalAccentCheckMs >= colorSchemeIntervalMs) ||
+            (!portalAccentSupported && nowMs - lastPortalAccentCheckMs >= portalAccentRetryMs)
+
+        if (shouldCheckPortalAccent) {
+            val portalColor = LinuxSystemThemeDetector.readPortalAccentColor()
+            cachedPortalAccent = portalColor
+            portalAccentSupported = portalColor != null
+            lastPortalAccentCheckMs = nowMs
+        }
+
+        cachedPortalAccent?.let { color ->
+            return LinuxSystemAppearance(
+                accent = SystemAccentInfo(color, "XDG Portal"),
+                prefersDark = cachedPrefersDark
+            )
+        }
+
+        val currentStamps = listOf(
+            stamp(gtk4File),
+            stamp(gtk3File),
+            stamp(kdeFile),
+            stamp(pywalFile)
+        )
+        if (currentStamps != lastStamps) {
+            lastStamps = currentStamps
+            cachedFileAccent = resolveFileOrGnomeAccent()
+        }
+
+        return LinuxSystemAppearance(
+            accent = cachedFileAccent,
+            prefersDark = cachedPrefersDark
+        )
+    }
+
+    private fun resolveFileOrGnomeAccent(): SystemAccentInfo {
+        LinuxSystemThemeDetector.readFileSafely(gtk4File)
+            ?.let(LinuxSystemThemeDetector::parseGtkCssAccent)
+            ?.let { color -> return SystemAccentInfo(color, "GTK 4") }
+
+        LinuxSystemThemeDetector.readFileSafely(gtk3File)
+            ?.let(LinuxSystemThemeDetector::parseGtkCssAccent)
+            ?.let { color -> return SystemAccentInfo(color, "GTK 3") }
+
+        LinuxSystemThemeDetector.readFileSafely(kdeFile)
+            ?.let(LinuxSystemThemeDetector::parseKdeGlobalsAccent)
+            ?.let { color -> return SystemAccentInfo(color, "KDE") }
+
+        LinuxSystemThemeDetector.readFileSafely(pywalFile)
+            ?.let(LinuxSystemThemeDetector::parsePywalColorsJson)
+            ?.let { color -> return SystemAccentInfo(color, "Pywal") }
+
+        LinuxSystemThemeDetector.readGnomeAccent(desktopEnv)
+            ?.let { color -> return SystemAccentInfo(color, "GNOME") }
+
+        return SystemAccentInfo(null, "Default")
+    }
+
+    private fun stamp(file: File): FileStamp = if (file.isFile) {
+        FileStamp(exists = true, lastModified = file.lastModified(), length = file.length())
+    } else {
+        FileStamp(exists = false, lastModified = 0L, length = 0L)
+    }
+}
+
 @Composable
-fun rememberLinuxSystemAppearance(pollIntervalMs: Long = 3000L): LinuxSystemAppearance {
+fun rememberLinuxSystemAppearance(pollIntervalMs: Long = 2500L): LinuxSystemAppearance {
+    val poller = remember { LinuxSystemThemePoller() }
     var appearance by remember { mutableStateOf(LinuxSystemAppearance()) }
-    LaunchedEffect(pollIntervalMs) {
+    LaunchedEffect(pollIntervalMs, poller) {
         while (isActive) {
             val detected = withContext(Dispatchers.IO) {
-                LinuxSystemThemeDetector.detect()
+                poller.poll()
             }
             if (detected != appearance) {
                 appearance = detected

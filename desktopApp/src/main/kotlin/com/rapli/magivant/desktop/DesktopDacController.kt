@@ -206,21 +206,25 @@ class DesktopDacController(
         }
     }
 
+    private data class VolumeReadback(
+        val volumeIndex: Int,
+        val rawVolumeReg: Int,
+        val balanceBaseValue: Int
+    )
+
     private suspend fun syncHardware(includeFirmware: Boolean = false) {
+        var firmwareVersion: String? = null
+        var bridgeModeText: String? = null
         if (includeFirmware) {
             val firmware = transport.readData(0xA0.toByte())
-            val version = "${firmware.u8(3)}.${firmware.u8(4)}.${firmware.u8(5)}"
-            _uiState.update { it.copy(firmwareVersion = version) }
-
+            firmwareVersion = "${firmware.u8(3)}.${firmware.u8(4)}.${firmware.u8(5)}"
             val bridge = transport.readData(0xA4.toByte()).u8(4)
-            _uiState.update { it.copy(bridgeModeText = if (bridge == 1) "UAC 2.0" else "UAC Mode $bridge") }
+            bridgeModeText = if (bridge == 1) "UAC 2.0" else "UAC Mode $bridge"
         }
 
         val sampleRate = transport.readData(0xA1.toByte()).u8(3)
-        _uiState.update {
-            it.copy(sampleRateRawCode = sampleRate, sampleRateText = Cs43198Spec.decodeSampleRateCode(sampleRate))
-        }
-        syncVolume()
+        val sampleRateText = Cs43198Spec.decodeSampleRateCode(sampleRate)
+        val volume = readVolumeState()
 
         val settings = transport.readData(0xA3.toByte())
         val filter = settings.u8(3)
@@ -229,11 +233,30 @@ class DesktopDacController(
         if (filter !in 0..4 || gain !in 0..1 || led !in 0..2) {
             throw IOException("The DAC returned invalid settings.")
         }
-        _uiState.update { it.copy(digitalFilterPos = filter, isHighGain = gain == 1, ledPos = led) }
-        updateActivePreset()
+        val presets = _presets.value
+        _uiState.update { current ->
+            val updated = current.copy(
+                firmwareVersion = firmwareVersion ?: current.firmwareVersion,
+                bridgeModeText = bridgeModeText ?: current.bridgeModeText,
+                sampleRateRawCode = sampleRate,
+                sampleRateText = sampleRateText,
+                volumeIndex = volume.volumeIndex,
+                rawVolumeReg = volume.rawVolumeReg,
+                balanceBaseValue = volume.balanceBaseValue,
+                digitalFilterPos = filter,
+                isHighGain = gain == 1,
+                ledPos = led
+            )
+            val activePreset = presets.firstOrNull { it.name == updated.activePresetName }
+            if (activePreset != null && !matchesState(updated, activePreset)) {
+                updated.copy(activePresetName = "")
+            } else {
+                updated
+            }
+        }
     }
 
-    private suspend fun syncVolume() {
+    private suspend fun readVolumeState(): VolumeReadback {
         var response = transport.readData(0xA2.toByte())
         var rawVolume = response.u8(4)
         val limitedVolume = DacVolume.limit(rawVolume, _uiState.value.maxVolumeIndex)
@@ -245,11 +268,20 @@ class DesktopDacController(
         }
         val leftBalance = response.u8(5)
         val rightBalance = response.u8(6)
+        return VolumeReadback(
+            volumeIndex = DacVolume.closestIndex(rawVolume),
+            rawVolumeReg = rawVolume,
+            balanceBaseValue = if (leftBalance > 0) leftBalance else -rightBalance
+        )
+    }
+
+    private suspend fun syncVolume() {
+        val volume = readVolumeState()
         _uiState.update {
             it.copy(
-                volumeIndex = DacVolume.closestIndex(rawVolume),
-                rawVolumeReg = rawVolume,
-                balanceBaseValue = if (leftBalance > 0) leftBalance else -rightBalance
+                volumeIndex = volume.volumeIndex,
+                rawVolumeReg = volume.rawVolumeReg,
+                balanceBaseValue = volume.balanceBaseValue
             )
         }
     }
@@ -469,8 +501,7 @@ class DesktopDacController(
         updateActivePreset()
     }
 
-    private fun matchesCurrentState(preset: DacPreset): Boolean {
-        val state = _uiState.value
+    private fun matchesState(state: DacUiState, preset: DacPreset): Boolean {
         return state.hasDeviceState &&
             state.rawVolumeReg == preset.volumeRegister &&
             state.balanceBaseValue == preset.balanceBaseValue &&
@@ -478,6 +509,8 @@ class DesktopDacController(
             state.digitalFilterPos == preset.digitalFilterPos &&
             state.ledPos == preset.ledPos
     }
+
+    private fun matchesCurrentState(preset: DacPreset): Boolean = matchesState(_uiState.value, preset)
 
     private fun updateActivePreset() {
         val activePreset = _presets.value.firstOrNull { it.name == _uiState.value.activePresetName }

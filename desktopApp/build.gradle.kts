@@ -10,7 +10,6 @@ dependencies {
     implementation(project(":shared"))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
-    implementation(libs.compose.material)
     implementation(libs.compose.material3.desktop)
     implementation(libs.compose.material.icons.extended.desktop)
     implementation(libs.material.kolor)

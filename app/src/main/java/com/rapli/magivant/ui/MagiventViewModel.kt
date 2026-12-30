@@ -241,32 +241,58 @@ class MagivantViewModel(
         delay(60)
     }
 
+    private data class VolumeReadback(
+        val volumeIndex: Int,
+        val rawVolumeReg: Int,
+        val balanceBaseValue: Int
+    )
+
     private suspend fun syncHardware(id: Long, includeFirmware: Boolean = false) {
+        var firmwareVersion: String? = null
+        var bridgeModeText: String? = null
         if (includeFirmware) {
             val firmware = usbManager.readData(id, 0xA0.toByte())
-            val version = "${firmware[3].toInt() and 0xFF}.${firmware[4].toInt() and 0xFF}.${firmware[5].toInt() and 0xFF}"
-            _uiState.update { it.copy(firmwareVersion = version) }
+            firmwareVersion = "${firmware[3].toInt() and 0xFF}.${firmware[4].toInt() and 0xFF}.${firmware[5].toInt() and 0xFF}"
             delay(50)
             val bridge = usbManager.readData(id, 0xA4.toByte())
             val flag = bridge[4].toInt() and 0xFF
-            _uiState.update { it.copy(bridgeModeText = if (flag == 1) "UAC 2.0" else "UAC Mode $flag") }
+            bridgeModeText = if (flag == 1) "UAC 2.0" else "UAC Mode $flag"
             delay(50)
         }
         val sampleRate = usbManager.readData(id, 0xA1.toByte())[3].toInt() and 0xFF
-        _uiState.update { it.copy(sampleRateRawCode = sampleRate, sampleRateText = Cs43198Spec.decodeSampleRateCode(sampleRate)) }
+        val sampleRateText = Cs43198Spec.decodeSampleRateCode(sampleRate)
         delay(50)
-        syncVolume(id)
+        val volume = readVolumeState(id)
         delay(50)
         val data = usbManager.readData(id, 0xA3.toByte())
         val filter = data[3].toInt() and 0xFF
         val gain = data[4].toInt() and 0xFF
         val led = data[5].toInt() and 0xFF
         if (filter !in 0..4 || gain !in 0..1 || led !in 0..2) throw IOException("Invalid DAC settings response.")
-        _uiState.update { it.copy(digitalFilterPos = filter, isHighGain = gain == 1, ledPos = led) }
-        updateActivePreset()
+        val presets = _presets.value
+        _uiState.update { current ->
+            val updated = current.copy(
+                firmwareVersion = firmwareVersion ?: current.firmwareVersion,
+                bridgeModeText = bridgeModeText ?: current.bridgeModeText,
+                sampleRateRawCode = sampleRate,
+                sampleRateText = sampleRateText,
+                volumeIndex = volume.volumeIndex,
+                rawVolumeReg = volume.rawVolumeReg,
+                balanceBaseValue = volume.balanceBaseValue,
+                digitalFilterPos = filter,
+                isHighGain = gain == 1,
+                ledPos = led
+            )
+            val active = presets.find { it.name == updated.activePresetName }
+            if (active == null || !matchesState(updated, active)) {
+                updated.copy(activePresetName = "")
+            } else {
+                updated
+            }
+        }
     }
 
-    private suspend fun syncVolume(id: Long) {
+    private suspend fun readVolumeState(id: Long): VolumeReadback {
         var data = usbManager.readData(id, 0xA2.toByte())
         var raw = data[4].toInt() and 0xFF
         val limited = DacVolume.limit(raw, _uiState.value.maxVolumeIndex)
@@ -278,11 +304,20 @@ class MagivantViewModel(
         }
         val left = data[5].toInt() and 0xFF
         val right = data[6].toInt() and 0xFF
+        return VolumeReadback(
+            volumeIndex = DacVolume.closestIndex(raw),
+            rawVolumeReg = raw,
+            balanceBaseValue = if (left > 0) left else -right
+        )
+    }
+
+    private suspend fun syncVolume(id: Long) {
+        val volume = readVolumeState(id)
         _uiState.update {
             it.copy(
-                volumeIndex = DacVolume.closestIndex(raw),
-                rawVolumeReg = raw,
-                balanceBaseValue = if (left > 0) left else -right
+                volumeIndex = volume.volumeIndex,
+                rawVolumeReg = volume.rawVolumeReg,
+                balanceBaseValue = volume.balanceBaseValue
             )
         }
     }
@@ -400,12 +435,13 @@ class MagivantViewModel(
         )
     }
 
-    private fun matchesCurrentState(preset: DacPreset): Boolean {
-        val state = _uiState.value
+    private fun matchesState(state: DacUiState, preset: DacPreset): Boolean {
         return state.hasDeviceState && preset.volumeRegister == state.rawVolumeReg &&
             preset.balanceBaseValue == state.balanceBaseValue && preset.isHighGain == state.isHighGain &&
             preset.digitalFilterPos == state.digitalFilterPos && preset.ledPos == state.ledPos
     }
+
+    private fun matchesCurrentState(preset: DacPreset): Boolean = matchesState(_uiState.value, preset)
 
     private fun updateActivePreset() {
         val active = _presets.value.find { it.name == _uiState.value.activePresetName }
