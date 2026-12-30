@@ -21,6 +21,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import java.awt.Dimension
+import java.awt.Toolkit
 import java.io.File
 import java.util.prefs.Preferences
 
@@ -29,7 +30,18 @@ private data class PendingDesktopCrop(
     val previewBitmap: ImageBitmap
 )
 
-fun main() = application {
+private fun configureLinuxAppClassName() {
+    runCatching {
+        val toolkit = Toolkit.getDefaultToolkit()
+        val field = toolkit.javaClass.getDeclaredField("awtAppClassName")
+        field.isAccessible = true
+        field.set(toolkit, "magivant-dac")
+    }
+}
+
+fun main() {
+    configureLinuxAppClassName()
+    application {
     val controller = remember { DesktopDacController() }
     val bannerStorage = remember { DesktopBannerStorage() }
     val settings = remember { Preferences.userRoot().node("com/rapli/magivant-dac") }
@@ -162,4 +174,5 @@ fun main() = application {
             }
         }
     }
+}
 }

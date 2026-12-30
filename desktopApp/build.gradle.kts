@@ -35,6 +35,7 @@ kotlin {
 compose.desktop {
     application {
         mainClass = "com.rapli.magivant.desktop.MainKt"
+        jvmArgs += listOf("--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED")
 
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Rpm)

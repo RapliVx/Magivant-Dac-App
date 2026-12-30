@@ -1,6 +1,6 @@
 pkgname=magivant-dac
 pkgver=3.7.0
-pkgrel=3
+pkgrel=4
 pkgdesc='Expressive desktop control panel for Leteciel Magivant USB DAC'
 arch=('x86_64' 'aarch64')
 url='https://github.com/RapliVx/Magivant-Dac-App'
@@ -33,6 +33,10 @@ LAUNCHER
 
     install -Dm644 "$source_dir/linux/70-magivant-dac.rules" \
         "$pkgdir/usr/lib/udev/rules.d/70-magivant-dac.rules"
+    install -Dm644 "$source_dir/desktopApp/src/main/resources/magivant-dac.svg" \
+        "$pkgdir/usr/share/icons/hicolor/scalable/apps/magivant-dac.svg"
+    install -Dm644 "$app_image/lib/magivant-dac.png" \
+        "$pkgdir/usr/share/icons/hicolor/512x512/apps/magivant-dac.png"
     install -Dm644 "$app_image/lib/magivant-dac.png" \
         "$pkgdir/usr/share/pixmaps/magivant-dac.png"
     install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/magivant-dac.desktop" <<'DESKTOP'
@@ -43,6 +47,8 @@ Comment=Control your Magivant USB DAC
 Icon=magivant-dac
 Exec=magivant-dac
 Terminal=false
+StartupWMClass=magivant-dac
+StartupNotify=true
 Categories=AudioVideo;Audio;
 DESKTOP
 }
