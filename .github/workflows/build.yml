@@ -9,13 +9,151 @@ on:
     branches:
       - main
       - master
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: Platforms to build and test.
+        required: false
+        type: choice
+        default: all
+        options:
+          - all
+          - auto
+          - android
+          - linux
+      package_linux:
+        description: Build Linux DEB/RPM and ARM64 artifacts.
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  changes:
+    name: Detect changed platforms
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+      linux: ${{ steps.filter.outputs.linux }}
+      package_linux: ${{ steps.filter.outputs.package_linux }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Evaluate target platforms
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_PLATFORMS: ${{ inputs.platforms }}
+          INPUT_PACKAGE_LINUX: ${{ inputs.package_linux }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          ANDROID="false"
+          LINUX="false"
+          PACKAGE_LINUX="false"
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            PACKAGE_LINUX="${INPUT_PACKAGE_LINUX:-false}"
+            case "${INPUT_PLATFORMS:-all}" in
+              all)
+                ANDROID="true"
+                LINUX="true"
+                ;;
+              android)
+                ANDROID="true"
+                ;;
+              linux)
+                LINUX="true"
+                ;;
+              auto)
+                if git rev-parse --verify "${HEAD_SHA}^" >/dev/null 2>&1; then
+                  BASE_SHA="$(git rev-parse "${HEAD_SHA}^")"
+                else
+                  ANDROID="true"
+                  LINUX="true"
+                fi
+                ;;
+            esac
+          elif [[ "$EVENT_NAME" == "pull_request" && -n "${PR_BASE_SHA:-}" ]]; then
+            BASE_SHA="$PR_BASE_SHA"
+          elif [[ -n "${PUSH_BEFORE_SHA:-}" && "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]]; then
+            BASE_SHA="$PUSH_BEFORE_SHA"
+          else
+            ANDROID="true"
+            LINUX="true"
+          fi
+
+          if [[ -n "${BASE_SHA:-}" ]]; then
+            if git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+              CHANGED_FILES="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
+              if [[ -z "$CHANGED_FILES" ]]; then
+                ANDROID="true"
+                LINUX="true"
+              else
+                while IFS= read -r file; do
+                  case "$file" in
+                    shared/*|gradle/*|build.gradle.kts|settings.gradle.kts|gradle.properties|gradlew|gradlew.bat|.github/*)
+                      ANDROID="true"
+                      LINUX="true"
+                      ;;
+                    app/*)
+                      ANDROID="true"
+                      ;;
+                    desktopApp/*)
+                      LINUX="true"
+                      ;;
+                    linux/PKGBUILD|linux/70-magivant-dac.rules|linux/install-udev-rule.sh)
+                      LINUX="true"
+                      PACKAGE_LINUX="true"
+                      ;;
+                    README.md|linux/README.md|screenshoot/*|*.md)
+                      ;;
+                    *)
+                      ANDROID="true"
+                      LINUX="true"
+                      ;;
+                  esac
+                done <<< "$CHANGED_FILES"
+              fi
+            else
+              ANDROID="true"
+              LINUX="true"
+            fi
+          fi
+
+          echo "android=$ANDROID" >> "$GITHUB_OUTPUT"
+          echo "linux=$LINUX" >> "$GITHUB_OUTPUT"
+          echo "package_linux=$PACKAGE_LINUX" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### CI Scope"
+            echo "| Target | Enabled |"
+            echo "| :--- | :--- |"
+            echo "| Android | \`$ANDROID\` |"
+            echo "| Linux | \`$LINUX\` |"
+            echo "| Linux DEB/RPM + ARM64 | \`$PACKAGE_LINUX\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   build-platforms:
-    name: Build and test Android/Linux
+    name: Build and test
+    needs: changes
+    if: needs.changes.outputs.android == 'true' || needs.changes.outputs.linux == 'true'
     uses: ./.github/workflows/build-platforms.yml
     with:
       release: false
+      build-android: ${{ needs.changes.outputs.android == 'true' }}
+      build-linux: ${{ needs.changes.outputs.linux == 'true' }}
+      package-linux: ${{ needs.changes.outputs.package_linux == 'true' }}

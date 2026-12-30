@@ -1,13 +1,37 @@
 name: Release Android and Linux
 
 on:
-  workflow_dispatch:
   release:
     types:
       - published
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: Platforms to include in the release.
+        required: false
+        type: choice
+        default: all
+        options:
+          - all
+          - android
+          - linux
+      prerelease:
+        description: Mark the generated GitHub Release as a prerelease.
+        required: false
+        type: boolean
+        default: false
+      tag_name:
+        description: Optional tag override (defaults to v<version>).
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build-platforms:
@@ -15,11 +39,15 @@ jobs:
     uses: ./.github/workflows/build-platforms.yml
     with:
       release: true
+      build-android: ${{ github.event_name == 'release' || inputs.platforms != 'linux' }}
+      build-linux: ${{ github.event_name == 'release' || inputs.platforms != 'android' }}
+      package-linux: true
     secrets: inherit
 
   publish:
-    name: Publish Android and Linux assets
+    name: Publish release assets
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'release'
     needs: build-platforms
     permissions:
@@ -27,30 +55,77 @@ jobs:
 
     steps:
       - name: Download Android APK
+        if: github.event_name == 'release' || inputs.platforms != 'linux'
         uses: actions/download-artifact@v4
         with:
           name: android-apk
           path: release-assets
 
       - name: Download Linux packages
+        if: github.event_name == 'release' || inputs.platforms != 'android'
         uses: actions/download-artifact@v4
         with:
           pattern: linux-*
           path: release-assets
           merge-multiple: true
 
-      - name: Create GitHub Release with Android and Linux assets
+      - name: Prepare release metadata and SHA-256 checksums
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PLATFORMS: ${{ inputs.platforms || 'all' }}
+          TAG_OVERRIDE: ${{ inputs.tag_name || '' }}
+          RELEASE_EVENT_TAG: ${{ github.event.release.tag_name || '' }}
+          ANDROID_VERSION: ${{ needs.build-platforms.outputs.android-version }}
+          LINUX_VERSION: ${{ needs.build-platforms.outputs.linux-version }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "release" ]]; then
+            TAG="$RELEASE_EVENT_TAG"
+          elif [[ -n "$TAG_OVERRIDE" ]]; then
+            TAG="$TAG_OVERRIDE"
+          elif [[ "$PLATFORMS" == "linux" ]]; then
+            TAG="v${LINUX_VERSION}-desktop"
+          else
+            TAG="v${ANDROID_VERSION}"
+          fi
+          test -n "$TAG"
+
+          (
+            cd release-assets
+            sha256sum -- * > SHA256SUMS.txt
+          )
+
+          {
+            echo "tag=$TAG"
+            echo "name=Magivant DAC $TAG"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Release Summary"
+            echo "- Tag: \`$TAG\`"
+            echo "- Platforms: \`$PLATFORMS\`"
+            echo "- Assets:"
+            while IFS= read -r line; do
+              echo "  - \`$line\`"
+            done < release-assets/SHA256SUMS.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create GitHub Release with assets
         if: github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ needs.build-platforms.outputs.android-version }}
-          name: Magivant DAC v${{ needs.build-platforms.outputs.android-version }}
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.name }}
+          prerelease: ${{ inputs.prerelease }}
           body: |
-            Automated Android and Linux build for **Magivant DAC v${{ needs.build-platforms.outputs.android-version }}**.
+            Automated build for **${{ steps.meta.outputs.name }}**.
 
-            **Linux downloads:** x86_64 and ARM64 app images, Debian and RPM packages for both architectures, plus the udev permission helper. Install the included udev rule and reconnect the DAC before using the hardware controls.
+            **Linux downloads:** x86_64 and ARM64 app images, Debian and RPM packages, plus the udev permission helper. Install the included udev rule and reconnect the DAC before using hardware controls.
 
             **Android installation:** Download the `.apk` file below, install it, then connect your Leteciel DAC and grant USB access.
+
+            Verify integrity with `SHA256SUMS.txt`.
           files: release-assets/*
           fail_on_unmatched_files: true
         env:
@@ -60,7 +135,7 @@ jobs:
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.release.tag_name }}
+          tag_name: ${{ steps.meta.outputs.tag }}
           files: release-assets/*
           fail_on_unmatched_files: true
         env:

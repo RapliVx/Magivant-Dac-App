@@ -1,5 +1,6 @@
 import java.security.KeyStore
 import java.security.PrivateKey
+import org.gradle.process.CommandLineArgumentProvider
 
 plugins {
     alias(libs.plugins.android.application)
@@ -36,6 +37,28 @@ val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
 
 tasks.configureEach {
     if (name == "preReleaseBuild") dependsOn(verifyReleaseSigning)
+}
+
+val robolectricSdks = configurations.create("robolectricSdks") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    isTransitive = false
+}
+
+val robolectricSdkDir = layout.buildDirectory.dir("robolectric-sdks")
+val prepareRobolectricSdks = tasks.register<Sync>("prepareRobolectricSdks") {
+    from(robolectricSdks)
+    into(robolectricSdkDir)
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(prepareRobolectricSdks)
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf(
+            "-Drobolectric.dependency.dir=${robolectricSdkDir.get().asFile.absolutePath}",
+            "-Drobolectric.offline=true"
+        )
+    })
 }
 
 android {
@@ -98,6 +121,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
+    robolectricSdks(libs.robolectric.android.all.sdk33)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

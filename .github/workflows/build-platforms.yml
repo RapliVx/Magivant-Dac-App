@@ -4,13 +4,31 @@ on:
   workflow_call:
     inputs:
       release:
-        description: Build a signed release APK instead of a debug APK.
+        description: Build a signed release APK and full Linux multi-arch packages.
         required: true
+        type: boolean
+      build-android:
+        description: Run the Android build, test, and lint job.
+        required: false
+        default: true
+        type: boolean
+      build-linux:
+        description: Run the Linux desktop build and test job.
+        required: false
+        default: true
+        type: boolean
+      package-linux:
+        description: Build DEB/RPM packages and ARM64 artifacts on non-release runs.
+        required: false
+        default: false
         type: boolean
     outputs:
       android-version:
         description: Android version name used for release tagging.
         value: ${{ jobs.android.outputs.version }}
+      linux-version:
+        description: Linux desktop package version.
+        value: ${{ jobs.linux.outputs.version }}
 
 permissions:
   contents: read
@@ -18,7 +36,9 @@ permissions:
 jobs:
   android:
     name: Android (${{ inputs.release && 'release' || 'debug' }})
+    if: ${{ inputs.build-android }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     outputs:
       version: ${{ steps.android_version.outputs.value }}
 
@@ -26,29 +46,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          java-version: '21'
-          distribution: temurin
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v3
-
-      - name: Set up Android SDK Platform 37
-        run: |
-          set -euo pipefail
-          if [ ! -d "$ANDROID_HOME/platforms/android-37" ] && [ ! -d "$ANDROID_HOME/platforms/android-37.0" ]; then
-            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.0"
-          fi
-          test -d "$ANDROID_HOME/platforms/android-37" || test -d "$ANDROID_HOME/platforms/android-37.0"
-
       - name: Read Android version
         id: android_version
         run: |
+          set -euo pipefail
           VERSION_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
           test -n "$VERSION_NAME"
           echo "value=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Verify published release tag
+        if: inputs.release && github.event_name == 'release'
+        env:
+          ANDROID_VERSION: ${{ steps.android_version.outputs.value }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          EXPECTED_TAG="v$ANDROID_VERSION"
+          if [[ "$RELEASE_TAG" != "$EXPECTED_TAG" ]]; then
+            echo "Release tag '$RELEASE_TAG' does not match expected tag '$EXPECTED_TAG'." >&2
+            exit 1
+          fi
 
       - name: Prepare release signing
         if: inputs.release
@@ -67,22 +84,32 @@ jobs:
           printf '%s' "$KEYSTORE_CONTENT" | base64 --decode > "$RUNNER_TEMP/magivant-release.jks"
           echo "ORG_GRADLE_PROJECT_KEYSTORE_FILE=$RUNNER_TEMP/magivant-release.jks" >> "$GITHUB_ENV"
 
-      - name: Verify Android tests and lint
-        run: ./.github/scripts/gradle-with-plugin-resolution-retry.sh testDebugUnitTest lintDebug --no-daemon --max-workers=1
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
 
-      - name: Verify published release tag
-        if: inputs.release && github.event_name == 'release'
-        env:
-          ANDROID_VERSION: ${{ steps.android_version.outputs.value }}
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' && github.event_name != 'release' }}
+
+      - name: Set up Android SDK Platform 37
         run: |
           set -euo pipefail
-          EXPECTED_TAG="v$ANDROID_VERSION"
-          if [[ "$GITHUB_REF_NAME" != "$EXPECTED_TAG" ]]; then
-            echo "Release tag '$GITHUB_REF_NAME' does not match expected tag '$EXPECTED_TAG'." >&2
-            exit 1
+          if [ ! -d "$ANDROID_HOME/platforms/android-37" ] && [ ! -d "$ANDROID_HOME/platforms/android-37.0" ]; then
+            set +o pipefail
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+            set -o pipefail
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.0"
           fi
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ] && [ -d "$ANDROID_HOME/platforms/android-37.0" ]; then
+            ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
+          fi
+          test -d "$ANDROID_HOME/platforms/android-37" || test -d "$ANDROID_HOME/platforms/android-37.0"
 
-      - name: Build Android APK
+      - name: Test, lint, and build Android APK
         env:
           RELEASE_BUILD: ${{ inputs.release }}
           ORG_GRADLE_PROJECT_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -91,29 +118,52 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$RELEASE_BUILD" == "true" ]]; then
-            ./gradlew assembleRelease --parallel --build-cache --no-daemon
+            ASSEMBLE_TASK=":app:assembleRelease"
           else
-            ./gradlew assembleDebug --no-daemon --max-workers=1
+            ASSEMBLE_TASK=":app:assembleDebug"
           fi
+          ./.github/scripts/gradle-with-plugin-resolution-retry.sh \
+            :app:testDebugUnitTest \
+            :app:lintDebug \
+            "$ASSEMBLE_TASK" \
+            --build-cache --no-daemon --max-workers=2
+
+      - name: Upload Android failure reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-reports
+          path: |
+            app/build/reports/tests/
+            app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Prepare APK artifact
-        id: apk_artifact
         env:
           RELEASE_BUILD: ${{ inputs.release }}
           ANDROID_VERSION: ${{ steps.android_version.outputs.value }}
+          COMMIT_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           if [[ "$RELEASE_BUILD" == "true" ]]; then
             APK_PATH="app/build/outputs/apk/release/app-release.apk"
             APK_NAME="Magivant-DAC-$ANDROID_VERSION.apk"
+            BUILD_MODE="release"
           else
             APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
-            APK_NAME="Magivant-DAC-debug-$GITHUB_SHA.apk"
+            APK_NAME="Magivant-DAC-debug-$COMMIT_SHA.apk"
+            BUILD_MODE="debug"
           fi
           test -f "$APK_PATH"
           mkdir -p "$RUNNER_TEMP/magivant-android-artifact"
           cp "$APK_PATH" "$RUNNER_TEMP/magivant-android-artifact/$APK_NAME"
-          echo "name=$APK_NAME" >> "$GITHUB_OUTPUT"
+          APK_SIZE=$(du -h "$APK_PATH" | cut -f1)
+          {
+            echo "### Android ($BUILD_MODE)"
+            echo "- Version: \`$ANDROID_VERSION\`"
+            echo "- Artifact: \`$APK_NAME\` ($APK_SIZE)"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
@@ -121,7 +171,7 @@ jobs:
           name: android-apk
           path: ${{ runner.temp }}/magivant-android-artifact/*
           if-no-files-found: error
-          retention-days: 30
+          retention-days: ${{ inputs.release && 14 || 7 }}
 
       - name: Remove temporary keystore
         if: always()
@@ -129,15 +179,15 @@ jobs:
 
   linux:
     name: Linux (${{ matrix.arch }})
+    if: ${{ inputs.build-linux }}
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.linux_artifacts.outputs.version }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - arch: x86_64
-            runner: ubuntu-24.04
-          - arch: aarch64
-            runner: ubuntu-24.04-arm
+        include: ${{ fromJson((inputs.release || inputs.package-linux) && '[{"arch":"x86_64","runner":"ubuntu-24.04"},{"arch":"aarch64","runner":"ubuntu-24.04-arm"}]' || '[{"arch":"x86_64","runner":"ubuntu-24.04"}]') }}
 
     steps:
       - name: Checkout repository
@@ -150,28 +200,50 @@ jobs:
           distribution: temurin
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v3
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' && github.event_name != 'release' }}
 
       - name: Install Debian and RPM packaging tools
+        if: ${{ inputs.release || inputs.package-linux }}
         run: |
+          set -euo pipefail
           sudo apt-get update
           sudo apt-get install --yes fakeroot dpkg-dev rpm
 
-      - name: Build and test Linux packages
+      - name: Test and build Linux desktop
+        env:
+          PACKAGE_LINUX: ${{ inputs.release || inputs.package-linux }}
         run: |
           set -euo pipefail
+          TASKS=(
+            :shared:test
+            :desktopApp:test
+            :desktopApp:createDistributable
+          )
+          if [[ "$PACKAGE_LINUX" == "true" ]]; then
+            TASKS+=(:desktopApp:packageDeb :desktopApp:packageRpm)
+          fi
           ./.github/scripts/gradle-with-plugin-resolution-retry.sh \
-            :shared:test \
-            :desktopApp:test \
-            :desktopApp:createDistributable \
-            :desktopApp:packageDeb \
-            :desktopApp:packageRpm \
-            --no-daemon --max-workers=1
+            "${TASKS[@]}" \
+            --build-cache --no-daemon --max-workers=2
+
+      - name: Upload Linux test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-reports-${{ matrix.arch }}
+          path: |
+            shared/build/reports/tests/
+            desktopApp/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Prepare Linux artifacts
         id: linux_artifacts
         env:
           LINUX_ARCH: ${{ matrix.arch }}
+          PACKAGE_LINUX: ${{ inputs.release || inputs.package-linux }}
         run: |
           set -euo pipefail
           VERSION=$(sed -n 's/.*packageVersion = "\([^"]*\)".*/\1/p' desktopApp/build.gradle.kts)
@@ -183,13 +255,23 @@ jobs:
           tar -C "$(dirname "$APP_IMAGE")" -czf "$ARTIFACT_DIR/Magivant-DAC-Linux-$LINUX_ARCH-$VERSION.tar.gz" magivant-dac
           tar -C linux -czf "$ARTIFACT_DIR/Magivant-DAC-Linux-$LINUX_ARCH-USB-access.tar.gz" README.md 70-magivant-dac.rules install-udev-rule.sh
 
-          mapfile -t DEB_PACKAGES < <(find desktopApp/build/compose/binaries/main -type f -name '*.deb')
-          test "${#DEB_PACKAGES[@]}" -eq 1
-          cp "${DEB_PACKAGES[0]}" "$ARTIFACT_DIR/"
+          if [[ "$PACKAGE_LINUX" == "true" ]]; then
+            mapfile -t DEB_PACKAGES < <(find desktopApp/build/compose/binaries/main -type f -name '*.deb')
+            test "${#DEB_PACKAGES[@]}" -eq 1
+            cp "${DEB_PACKAGES[0]}" "$ARTIFACT_DIR/"
 
-          mapfile -t RPM_PACKAGES < <(find desktopApp/build/compose/binaries/main -type f -name '*.rpm')
-          test "${#RPM_PACKAGES[@]}" -eq 1
-          cp "${RPM_PACKAGES[0]}" "$ARTIFACT_DIR/"
+            mapfile -t RPM_PACKAGES < <(find desktopApp/build/compose/binaries/main -type f -name '*.rpm')
+            test "${#RPM_PACKAGES[@]}" -eq 1
+            cp "${RPM_PACKAGES[0]}" "$ARTIFACT_DIR/"
+          fi
+
+          {
+            echo "### Linux ($LINUX_ARCH)"
+            echo "- Version: \`$VERSION\`"
+            for f in "$ARTIFACT_DIR"/*; do
+              echo "- \`$(basename "$f")\` ($(du -h "$f" | cut -f1))"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
 
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
@@ -199,4 +281,4 @@ jobs:
           name: linux-${{ matrix.arch }}
           path: ${{ runner.temp }}/magivant-linux-artifacts/*
           if-no-files-found: error
-          retention-days: 30
+          retention-days: ${{ inputs.release && 14 || 7 }}

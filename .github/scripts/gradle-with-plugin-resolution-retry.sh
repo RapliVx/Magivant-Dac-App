@@ -24,12 +24,12 @@ for attempt in 1 2 3; do
     exit 0
   fi
 
-  if ! grep -Eiq 'plugin .* was not found in any of the following sources|could not resolve plugin artifact' "$log_file"; then
+  if ! grep -Eiq 'plugin .* was not found in any of the following sources|could not resolve plugin artifact|could not resolve all files|could not download|connection reset|read timed out' "$log_file"; then
     exit "$gradle_status"
   fi
 
   if [[ "$attempt" -lt 3 ]]; then
-    echo "Plugin resolution failed; refreshing dependencies and retrying in $((attempt * 5)) seconds." >&2
+    echo "Transient Gradle resolution or download error; refreshing dependencies and retrying in $((attempt * 5)) seconds." >&2
     sleep "$((attempt * 5))"
   fi
 done
