@@ -1,0 +1,48 @@
+<resources>
+    <!-- Navigation tabs -->
+    <string name="tab_presets">프리셋</string>
+    <string name="tab_settings">설정</string>
+    <string name="tab_about">정보</string>
+
+    <!-- Indicator LED modes -->
+    <string name="indicator_led">LED 표시등</string>
+    <string name="led_mode_on">켜기</string>
+    <string name="led_mode_off_volatile">끄기 (임시)</string>
+    <string name="led_mode_off_persistent">끄기 (저장)</string>
+    <string name="led_mode_on_desc">활성 - 작동 중 LED가 계속 켜져 있습니다</string>
+    <string name="led_mode_off_volatile_desc">임시 비활성 - 전원을 다시 연결하면 초기화됩니다</string>
+    <string name="led_mode_off_persistent_desc">영구 비활성 - 하드웨어 메모리에 저장됩니다</string>
+
+    <!-- Language & Settings -->
+    <string name="settings_title">설정</string>
+    <string name="settings_subtitle">언어, 테마 색상, 안전 볼륨 제한, 단축키 및 Linux USB 접근.</string>
+    <string name="language_section">언어</string>
+    <string name="language_title">앱 언어</string>
+    <string name="language_system">시스템 기본값</string>
+    <string name="language_system_summary">기기 언어 설정을 자동으로 따릅니다</string>
+    <string name="interface_scale">인터페이스 크기</string>
+
+    <!-- Cropper -->
+    <string name="crop_banner_title">배너 자르기</string>
+    <string name="crop_apply">적용</string>
+    <string name="crop_cancel">취소</string>
+    <string name="crop_hint_free">모서리나 가장자리를 자유롭게 드래그</string>
+    <string name="crop_hint_locked_desktop">드래그하여 이동 · 스크롤로 확대/축소 · 더블 클릭</string>
+
+    <!-- About -->
+    <string name="about_title">정보</string>
+    <string name="about_subtitle">앱 버전, 개발자 프로필, 링크 및 DAC 하드웨어 정보.</string>
+    <string name="about_android_desc">Leteciel Magivant CS43198 USB DAC 하드웨어 제어 앱입니다.</string>
+    <string name="about_desktop_desc">Linux용 Leteciel Magivant CS43198 USB DAC 데스크톱 제어 패널입니다.</string>
+    <string name="about_developer_section">개발자</string>
+    <string name="about_open_github">GitHub 열기</string>
+    <string name="about_project_section">프로젝트</string>
+    <string name="about_github_repo">GitHub 저장소</string>
+    <string name="about_releases">릴리스</string>
+    <string name="about_releases_summary">Android &amp; Linux 업데이트 다운로드</string>
+    <string name="about_report_issue">문제 신고</string>
+    <string name="about_report_issue_summary">GitHub에서 피드백 및 버그 신고</string>
+    <string name="about_hardware_section">하드웨어</string>
+    <string name="about_dac_chip_subtitle">디지털 필터, 게인, 볼륨 &amp; 좌우 밸런스</string>
+    <string name="about_usb_bridge_subtitle">지원 USB ID: 2FC6:F13A, 2FC6:F13B</string>
+</resources>

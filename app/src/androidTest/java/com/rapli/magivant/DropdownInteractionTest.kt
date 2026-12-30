@@ -56,7 +56,7 @@ class DropdownInteractionTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val options = mutableStateOf(listOf("Follow Sample Rate", "Always Off", "Always Red"))
+    private val options = mutableStateOf(listOf("On", "Off (No Save)", "Off (Save)"))
     private val selected = mutableIntStateOf(1)
     private val enabled = mutableStateOf(true)
     private val direction = mutableStateOf(LayoutDirection.Ltr)
@@ -69,16 +69,16 @@ class DropdownInteractionTest {
     fun selection_marksTheCurrentItemAndDispatchesOnlyNewChoices() {
         setControl()
         trigger().performClick()
-        option("Always Off").assertIsSelected().performClick()
+        option("Off (No Save)").assertIsSelected().performClick()
         compose.onNode(isPopup()).assertDoesNotExist()
         compose.runOnIdle { assertTrue(changes.isEmpty()) }
 
         trigger().performClick()
-        option("Always Red").performClick()
+        option("Off (Save)").performClick()
         compose.onNode(isPopup()).assertDoesNotExist()
         compose.runOnIdle { assertEquals(listOf(2), changes) }
         trigger().performClick()
-        option("Always Red").assertIsSelected()
+        option("Off (Save)").assertIsSelected()
     }
 
     @Test
@@ -103,7 +103,7 @@ class DropdownInteractionTest {
         compose.onNode(isPopup()).assertDoesNotExist()
         trigger().assertIsNotEnabled().performTouchInput { click() }
         compose.onNodeWithText("No options available", useUnmergedTree = true).assertExists()
-        compose.runOnIdle { options.value = listOf("Follow Sample Rate") }
+        compose.runOnIdle { options.value = listOf("On") }
         compose.onNode(isPopup()).assertDoesNotExist()
         compose.runOnIdle { assertTrue(changes.isEmpty()) }
     }
@@ -116,7 +116,7 @@ class DropdownInteractionTest {
         trigger().performClick()
         compose.onAllNodes(menuItem and SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
             .assertCountEquals(0)
-        option("Always Red").performClick()
+        option("Off (Save)").performClick()
         compose.runOnIdle { assertEquals(listOf(2), changes) }
     }
 

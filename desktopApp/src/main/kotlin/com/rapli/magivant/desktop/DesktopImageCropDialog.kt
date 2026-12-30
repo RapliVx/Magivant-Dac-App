@@ -112,6 +112,7 @@ fun DesktopImageCropDialog(
     onConfirm: (CropTransformState) -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
+    val strings = LocalDesktopStrings.current
     val density = LocalDensity.current
     val framePaddingPx = with(density) { 28.dp.toPx() }
     val handleRadiusPx = with(density) { 18.dp.toPx() }
@@ -232,18 +233,18 @@ fun DesktopImageCropDialog(
                         enabled = !isSaving,
                         modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
                     ) {
-                        Icon(Icons.Filled.Close, contentDescription = "Cancel crop")
+                        Icon(Icons.Filled.Close, contentDescription = strings.get("crop_cancel"))
                     }
                     Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
                         Text(
-                            text = "Crop banner",
+                            text = strings.get("crop_banner_title"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = cs.onSurface
                         )
                         Text(
                             text = "$outputW × $outputH px  ·  " +
-                                if (isFreeMode) "Drag corners/edges freely · Scroll to zoom" else "Drag to pan · Scroll to zoom · Double-click",
+                                if (isFreeMode) strings.get("crop_hint_free") else strings.get("crop_hint_locked_desktop"),
                             style = MaterialTheme.typography.labelSmall,
                             color = cs.onSurfaceVariant
                         )
@@ -280,7 +281,7 @@ fun DesktopImageCropDialog(
                                 color = cs.onPrimary
                             )
                         } else {
-                            Text("Apply")
+                            Text(strings.get("crop_apply"))
                         }
                     }
                 }

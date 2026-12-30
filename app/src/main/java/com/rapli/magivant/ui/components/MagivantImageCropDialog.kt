@@ -79,12 +79,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.rapli.magivant.R
 import com.rapli.magivant.image.CropAspectPreset
 import com.rapli.magivant.image.CropDragHandle
 import com.rapli.magivant.image.CropTransformState
@@ -193,11 +195,11 @@ fun MagivantImageCropDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onDismiss, enabled = !isSaving) {
-                        Icon(Icons.Filled.Close, contentDescription = "Cancel crop")
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.crop_cancel))
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Crop banner",
+                            text = stringResource(R.string.crop_banner_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = cs.onSurface
@@ -240,7 +242,7 @@ fun MagivantImageCropDialog(
                                 color = cs.onPrimary
                             )
                         } else {
-                            Text("Apply")
+                            Text(stringResource(R.string.crop_apply))
                         }
                     }
                 }

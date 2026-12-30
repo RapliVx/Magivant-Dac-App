@@ -2,6 +2,7 @@ package com.rapli.magivant.ui.theme
 
 import android.app.Activity
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -10,17 +11,22 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.expressiveLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.colorResource
 import androidx.core.view.WindowInsetsControllerCompat
 import com.materialkolor.ktx.animateColorScheme
 import com.materialkolor.rememberDynamicColorScheme
+import com.rapli.magivant.i18n.AppLanguage
 import com.rapli.magivant.ui.util.getHeaderImage
+import java.util.Locale
 
 enum class ColorMode(val value: Int) {
     SYSTEM(3),
@@ -53,7 +59,8 @@ data class AppSettings(
     val isFloatingNavbar: Boolean = true,
     val isFloatingNavbarGesture: Boolean = true,
     val isClassicBanner: Boolean = false,
-    val customHeaderUri: String? = null
+    val customHeaderUri: String? = null,
+    val language: AppLanguage = AppLanguage.SYSTEM
 )
 
 object ThemeController {
@@ -70,6 +77,7 @@ object ThemeController {
         val isFloatingNavbarGesture = prefs.getBoolean("floating_navbar_gesture", true)
         val isClassicBanner = prefs.getBoolean("classic_banner", false)
         val customHeaderUri = context.getHeaderImage()
+        val language = AppLanguage.fromTag(prefs.getString("app_language", AppLanguage.SYSTEM.tag))
         return AppSettings(
             colorMode = colorMode,
             keyColor = keyColor,
@@ -77,7 +85,8 @@ object ThemeController {
             isFloatingNavbar = isFloatingNavbar,
             isFloatingNavbarGesture = isFloatingNavbarGesture,
             isClassicBanner = isClassicBanner,
-            customHeaderUri = customHeaderUri
+            customHeaderUri = customHeaderUri,
+            language = language
         )
     }
 }
@@ -129,12 +138,43 @@ fun MAGIVANTDACTheme(
         }
     }
 
-    MaterialExpressiveTheme(
-        colorScheme = animatedColorScheme,
-        typography = Typography,
-        motionScheme = motionScheme,
-        content = content
-    )
+    val baseConfig = LocalConfiguration.current
+    val baseResources = LocalResources.current
+    val localizedConfig = remember(baseConfig, currentAppSettings.language) {
+        if (currentAppSettings.language == AppLanguage.SYSTEM) {
+            baseConfig
+        } else {
+            val targetLocale = Locale.forLanguageTag(currentAppSettings.language.tag)
+            Configuration(baseConfig).apply { setLocale(targetLocale) }
+        }
+    }
+    val localizedContext = remember(context, localizedConfig, currentAppSettings.language) {
+        if (currentAppSettings.language == AppLanguage.SYSTEM) {
+            context
+        } else {
+            context.createConfigurationContext(localizedConfig)
+        }
+    }
+    val localizedResources = remember(baseResources, localizedContext, currentAppSettings.language) {
+        if (currentAppSettings.language == AppLanguage.SYSTEM) {
+            baseResources
+        } else {
+            localizedContext.resources
+        }
+    }
+
+    CompositionLocalProvider(
+        LocalConfiguration provides localizedConfig,
+        LocalContext provides localizedContext,
+        LocalResources provides localizedResources
+    ) {
+        MaterialExpressiveTheme(
+            colorScheme = animatedColorScheme,
+            typography = Typography,
+            motionScheme = motionScheme,
+            content = content
+        )
+    }
 }
 
 @Composable

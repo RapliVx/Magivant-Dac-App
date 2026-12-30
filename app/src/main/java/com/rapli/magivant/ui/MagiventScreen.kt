@@ -98,6 +98,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -139,18 +140,6 @@ private val cs43198FilterDescriptions = listOf(
     "Minimum phase, gradual stopband roll-off, low group delay",
     "Linear phase, gradual stopband roll-off, symmetric impulse",
     "Emulates non-oversampling response with minimal digital filtering"
-)
-
-private val ledModeTitles = listOf(
-    "Follow Sample Rate",
-    "Always Off",
-    "Always Red"
-)
-
-private val ledModeDescriptions = listOf(
-    "Indicator color follows active PCM or DSD sample rate",
-    "Turns off the indicator LED",
-    "Keeps the indicator LED solid red"
 )
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -311,9 +300,9 @@ fun MagivantScreen(
                         Text(
                             text = when (currentTab) {
                                 MagivantTab.HOME -> "Magivant DAC"
-                                MagivantTab.PRESETS -> "Presets"
-                                MagivantTab.SETTINGS -> "Settings"
-                                MagivantTab.ABOUT -> "About"
+                                MagivantTab.PRESETS -> stringResource(R.string.tab_presets)
+                                MagivantTab.SETTINGS -> stringResource(R.string.tab_settings)
+                                MagivantTab.ABOUT -> stringResource(R.string.tab_about)
                             },
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
@@ -534,6 +523,10 @@ fun MagivantScreen(
                                 onUpdateStartupPreset = { presetName ->
                                     viewModel.setStartupPresetName(presetName)
                                 },
+                                onUpdateLanguage = { language ->
+                                    prefs.edit().putString("app_language", language.tag).apply()
+                                    onUpdateAppSettings(appSettings.copy(language = language))
+                                },
                                 onReportError = viewModel::showError,
                                 onScrollabilityChanged = { canScroll, isAtTop ->
                                     onTabScrollabilityChanged(tab, canScroll, isAtTop)
@@ -726,9 +719,19 @@ private fun MagivantHomeScreen(
                     )
                 },
                 {
+                    val ledModeTitles = listOf(
+                        stringResource(R.string.led_mode_on),
+                        stringResource(R.string.led_mode_off_volatile),
+                        stringResource(R.string.led_mode_off_persistent)
+                    )
+                    val ledModeDescriptions = listOf(
+                        stringResource(R.string.led_mode_on_desc),
+                        stringResource(R.string.led_mode_off_volatile_desc),
+                        stringResource(R.string.led_mode_off_persistent_desc)
+                    )
                     ExpressiveDropdownItem(
                         icon = Icons.Filled.LightMode,
-                        title = "Indicator LED",
+                        title = stringResource(R.string.indicator_led),
                         summary = ledModeDescriptions.getOrElse(uiState.ledPos) { "" },
                         items = ledModeTitles,
                         itemDescriptions = ledModeDescriptions,

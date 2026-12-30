@@ -1,0 +1,48 @@
+<resources>
+    <!-- Navigation tabs -->
+    <string name="tab_presets">Пресеты</string>
+    <string name="tab_settings">Настройки</string>
+    <string name="tab_about">О приложении</string>
+
+    <!-- Indicator LED modes -->
+    <string name="indicator_led">Индикатор LED</string>
+    <string name="led_mode_on">Вкл</string>
+    <string name="led_mode_off_volatile">Выкл (временно)</string>
+    <string name="led_mode_off_persistent">Выкл (сохранить)</string>
+    <string name="led_mode_on_desc">Активен - светодиод горит во время работы</string>
+    <string name="led_mode_off_volatile_desc">Временно выключен - сброс после отключения питания</string>
+    <string name="led_mode_off_persistent_desc">Постоянно выключен - сохранено в памяти устройства</string>
+
+    <!-- Language & Settings -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_subtitle">Язык, палитра темы, лимит громкости, горячие клавиши и доступ USB в Linux.</string>
+    <string name="language_section">Язык</string>
+    <string name="language_title">Язык приложения</string>
+    <string name="language_system">По умолчанию (система)</string>
+    <string name="language_system_summary">Автоматически использовать язык устройства</string>
+    <string name="interface_scale">Масштаб интерфейса</string>
+
+    <!-- Cropper -->
+    <string name="crop_banner_title">Обрезать баннер</string>
+    <string name="crop_apply">Применить</string>
+    <string name="crop_cancel">Отменить обрезку</string>
+    <string name="crop_hint_free">Свободно перетаскивайте углы или края</string>
+    <string name="crop_hint_locked_desktop">Перетаскивание · Колёсико для зума · Двойной клик</string>
+
+    <!-- About -->
+    <string name="about_title">О приложении</string>
+    <string name="about_subtitle">Версия приложения, профиль разработчика, ссылки и данные о ЦАП.</string>
+    <string name="about_android_desc">Приложение для управления аппаратной частью Leteciel Magivant CS43198 USB DAC.</string>
+    <string name="about_desktop_desc">Настольная панель управления для Leteciel Magivant CS43198 USB DAC в Linux.</string>
+    <string name="about_developer_section">Разработчик</string>
+    <string name="about_open_github">Открыть GitHub</string>
+    <string name="about_project_section">Проект</string>
+    <string name="about_github_repo">Репозиторий GitHub</string>
+    <string name="about_releases">Релизы</string>
+    <string name="about_releases_summary">Скачать обновления для Android &amp; Linux</string>
+    <string name="about_report_issue">Сообщить о проблеме</string>
+    <string name="about_report_issue_summary">Отзывы и баг-репорты на GitHub</string>
+    <string name="about_hardware_section">Оборудование</string>
+    <string name="about_dac_chip_subtitle">Цифровые фильтры, усиление, громкость и баланс</string>
+    <string name="about_usb_bridge_subtitle">Поддерживаемые USB ID: 2FC6:F13A, 2FC6:F13B</string>
+</resources>

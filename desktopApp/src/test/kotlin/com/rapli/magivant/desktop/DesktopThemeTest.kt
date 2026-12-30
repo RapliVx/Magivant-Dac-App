@@ -1,6 +1,7 @@
 package com.rapli.magivant.desktop
 
 import androidx.compose.ui.graphics.toArgb
+import com.rapli.magivant.i18n.AppLanguage
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -76,5 +77,19 @@ class DesktopThemeTest {
     fun quickToggleSwitchesStrictlyBetweenLightAndDarkNeverAmoled() {
         assertEquals(ColorMode.LIGHT, toggleLightDarkMode(isCurrentlyDark = true))
         assertEquals(ColorMode.DARK, toggleLightDarkMode(isCurrentlyDark = false))
+    }
+
+    @Test
+    fun preferencesPersistAppLanguageSelection() {
+        assertEquals(AppLanguage.SYSTEM, DesktopThemePreferences.load(prefs).language)
+
+        DesktopThemePreferences.saveLanguage(prefs, AppLanguage.INDONESIAN)
+        assertEquals(AppLanguage.INDONESIAN, DesktopThemePreferences.load(prefs).language)
+
+        DesktopThemePreferences.saveLanguage(prefs, AppLanguage.ENGLISH)
+        assertEquals(AppLanguage.ENGLISH, DesktopThemePreferences.load(prefs).language)
+
+        DesktopThemePreferences.saveLanguage(prefs, AppLanguage.SYSTEM)
+        assertEquals(AppLanguage.SYSTEM, DesktopThemePreferences.load(prefs).language)
     }
 }

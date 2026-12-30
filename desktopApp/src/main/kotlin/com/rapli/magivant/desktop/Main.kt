@@ -118,6 +118,10 @@ fun main() {
                     themeSettings = themeSettings.copy(keyColor = colorArgb)
                     DesktopThemePreferences.saveKeyColor(settings, colorArgb)
                 },
+                onUpdateLanguage = { language ->
+                    themeSettings = themeSettings.copy(language = language)
+                    DesktopThemePreferences.saveLanguage(settings, language)
+                },
                 onToggleQuickTheme = {
                     val nextMode = toggleLightDarkMode(themeMeta.isDark)
                     themeSettings = themeSettings.copy(colorMode = nextMode)

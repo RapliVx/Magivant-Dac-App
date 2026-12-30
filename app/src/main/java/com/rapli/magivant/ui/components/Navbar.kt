@@ -71,19 +71,22 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.rapli.magivant.R
 
 enum class MagivantTab(
     val label: String,
+    val labelRes: Int,
     val iconSelected: ImageVector,
     val iconNotSelected: ImageVector
 ) {
-    HOME("DAC", Icons.Filled.GraphicEq, Icons.Outlined.GraphicEq),
-    PRESETS("Presets", Icons.Filled.Tune, Icons.Outlined.Tune),
-    SETTINGS("Settings", Icons.Filled.Palette, Icons.Outlined.Palette),
-    ABOUT("About", Icons.Filled.Info, Icons.Outlined.Info)
+    HOME("DAC", R.string.tab_dac, Icons.Filled.GraphicEq, Icons.Outlined.GraphicEq),
+    PRESETS("Presets", R.string.tab_presets, Icons.Filled.Tune, Icons.Outlined.Tune),
+    SETTINGS("Settings", R.string.tab_settings, Icons.Filled.Palette, Icons.Outlined.Palette),
+    ABOUT("About", R.string.tab_about, Icons.Filled.Info, Icons.Outlined.Info)
 }
 
 @Composable
@@ -285,9 +288,10 @@ fun MagivantBottomBar(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
                         ) {
+                            val tabLabel = stringResource(destination.labelRes)
                             Icon(
                                 imageVector = if (isActive) destination.iconSelected else destination.iconNotSelected,
-                                contentDescription = destination.label,
+                                contentDescription = tabLabel,
                                 tint = contentColor
                             )
 
@@ -303,7 +307,7 @@ fun MagivantBottomBar(
                                 ) + fadeOut(animationSpec = tween(300))
                             ) {
                                 Text(
-                                    text = destination.label,
+                                    text = tabLabel,
                                     color = contentColor,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
@@ -324,6 +328,7 @@ fun MagivantBottomBar(
             ) {
                 visibleTabs.forEach { destination ->
                     val isCurrent = destination == currentTab
+                    val tabLabel = stringResource(destination.labelRes)
                     NavigationBarItem(
                         selected = isCurrent,
                         onClick = {
@@ -334,12 +339,12 @@ fun MagivantBottomBar(
                         icon = {
                             Icon(
                                 imageVector = if (isCurrent) destination.iconSelected else destination.iconNotSelected,
-                                contentDescription = destination.label
+                                contentDescription = tabLabel
                             )
                         },
                         label = {
                             Text(
-                                text = destination.label,
+                                text = tabLabel,
                                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium
                             )
                         },

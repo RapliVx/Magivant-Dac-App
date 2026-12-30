@@ -1,0 +1,48 @@
+<resources>
+    <!-- Navigation tabs -->
+    <string name="tab_presets">プリセット</string>
+    <string name="tab_settings">設定</string>
+    <string name="tab_about">アプリ情報</string>
+
+    <!-- Indicator LED modes -->
+    <string name="indicator_led">LEDインジケーター</string>
+    <string name="led_mode_on">点灯</string>
+    <string name="led_mode_off_volatile">消灯（一時）</string>
+    <string name="led_mode_off_persistent">消灯（保存）</string>
+    <string name="led_mode_on_desc">有効 - 動作中はLEDが点灯し続けます</string>
+    <string name="led_mode_off_volatile_desc">一時無効 - 再接続すると元に戻ります</string>
+    <string name="led_mode_off_persistent_desc">永続無効 - ハードウェアメモリに保存されます</string>
+
+    <!-- Language & Settings -->
+    <string name="settings_title">設定</string>
+    <string name="settings_subtitle">言語、テーマパレット、安全音量上限、ショートカット、Linux USBアクセス。</string>
+    <string name="language_section">言語</string>
+    <string name="language_title">アプリの言語</string>
+    <string name="language_system">システムの既定</string>
+    <string name="language_system_summary">デバイスの言語設定に自動で従います</string>
+    <string name="interface_scale">表示スケール</string>
+
+    <!-- Cropper -->
+    <string name="crop_banner_title">バナーを切り抜き</string>
+    <string name="crop_apply">適用</string>
+    <string name="crop_cancel">キャンセル</string>
+    <string name="crop_hint_free">角や辺をドラッグして自由に調整</string>
+    <string name="crop_hint_locked_desktop">ドラッグで移動 · スクロールで拡大縮小 · ダブルクリック</string>
+
+    <!-- About -->
+    <string name="about_title">アプリ情報</string>
+    <string name="about_subtitle">バージョン情報、開発者プロフィール、リンク、DACハードウェア情報。</string>
+    <string name="about_android_desc">Leteciel Magivant CS43198 USB DAC用のハードウェア制御アプリ。</string>
+    <string name="about_desktop_desc">Linux向けLeteciel Magivant CS43198 USB DACデスクトップ制御パネル。</string>
+    <string name="about_developer_section">開発者</string>
+    <string name="about_open_github">GitHubを開く</string>
+    <string name="about_project_section">プロジェクト</string>
+    <string name="about_github_repo">GitHubリポジトリ</string>
+    <string name="about_releases">リリース</string>
+    <string name="about_releases_summary">Android &amp; Linuxの更新をダウンロード</string>
+    <string name="about_report_issue">問題を報告</string>
+    <string name="about_report_issue_summary">GitHubでフィードバックやバグを報告</string>
+    <string name="about_hardware_section">ハードウェア</string>
+    <string name="about_dac_chip_subtitle">デジタルフィルター、ゲイン、音量 &amp; 左右バランス</string>
+    <string name="about_usb_bridge_subtitle">対応USB ID: 2FC6:F13A, 2FC6:F13B</string>
+</resources>

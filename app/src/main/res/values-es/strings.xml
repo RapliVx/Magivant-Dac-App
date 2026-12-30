@@ -1,0 +1,48 @@
+<resources>
+    <!-- Navigation tabs -->
+    <string name="tab_presets">Preajustes</string>
+    <string name="tab_settings">Ajustes</string>
+    <string name="tab_about">Acerca de</string>
+
+    <!-- Indicator LED modes -->
+    <string name="indicator_led">LED indicador</string>
+    <string name="led_mode_on">Encendido</string>
+    <string name="led_mode_off_volatile">Apagado (sin guardar)</string>
+    <string name="led_mode_off_persistent">Apagado (guardar)</string>
+    <string name="led_mode_on_desc">Activo: el LED permanece encendido durante el uso</string>
+    <string name="led_mode_off_volatile_desc">Desactivado temporal: se restablece al reconectar</string>
+    <string name="led_mode_off_persistent_desc">Desactivado permanente: guardado en la memoria del hardware</string>
+
+    <!-- Language & Settings -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_subtitle">Idioma, paleta de tema, límite de volumen seguro, atajos y acceso USB en Linux.</string>
+    <string name="language_section">Idioma</string>
+    <string name="language_title">Idioma de la app</string>
+    <string name="language_system">Predeterminado del sistema</string>
+    <string name="language_system_summary">Seguir el idioma del dispositivo automáticamente</string>
+    <string name="interface_scale">Escala de interfaz</string>
+
+    <!-- Cropper -->
+    <string name="crop_banner_title">Recortar banner</string>
+    <string name="crop_apply">Aplicar</string>
+    <string name="crop_cancel">Cancelar recorte</string>
+    <string name="crop_hint_free">Arrastra esquinas o bordes libremente</string>
+    <string name="crop_hint_locked_desktop">Arrastra para mover · Rueda para zoom · Doble clic</string>
+
+    <!-- About -->
+    <string name="about_title">Acerca de</string>
+    <string name="about_subtitle">Versión de la app, perfil del desarrollador, enlaces e info del DAC.</string>
+    <string name="about_android_desc">Aplicación de control de hardware para el Leteciel Magivant CS43198 USB DAC.</string>
+    <string name="about_desktop_desc">Panel de control de escritorio para el Leteciel Magivant CS43198 USB DAC en Linux.</string>
+    <string name="about_developer_section">Desarrollador</string>
+    <string name="about_open_github">Abrir GitHub</string>
+    <string name="about_project_section">Proyecto</string>
+    <string name="about_github_repo">Repositorio de GitHub</string>
+    <string name="about_releases">Versiones</string>
+    <string name="about_releases_summary">Descargar actualizaciones para Android &amp; Linux</string>
+    <string name="about_report_issue">Informar un problema</string>
+    <string name="about_report_issue_summary">Comentarios y reportes de errores en GitHub</string>
+    <string name="about_hardware_section">Hardware</string>
+    <string name="about_dac_chip_subtitle">Filtros digitales, ganancia, volumen y balance</string>
+    <string name="about_usb_bridge_subtitle">IDs USB compatibles: 2FC6:F13A, 2FC6:F13B</string>
+</resources>

@@ -121,6 +121,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.materialkolor.rememberDynamicColorScheme
+import com.rapli.magivant.i18n.AppLanguage
 import com.rapli.magivant.ui.DacPreset
 import com.rapli.magivant.ui.DacUiState
 import com.rapli.magivant.usb.Cs43198Spec
@@ -153,6 +154,7 @@ fun DesktopApp(
     themeSettings: DesktopThemeSettings,
     onUpdateColorMode: (ColorMode) -> Unit,
     onUpdateKeyColor: (Int) -> Unit,
+    onUpdateLanguage: (AppLanguage) -> Unit = {},
     onToggleQuickTheme: () -> Unit,
     customBannerPath: String?,
     onSelectBannerFile: (File) -> Unit,
@@ -266,6 +268,7 @@ fun DesktopApp(
                                 customBannerPath = customBannerPath,
                                 onUpdateColorMode = onUpdateColorMode,
                                 onUpdateKeyColor = onUpdateKeyColor,
+                                onUpdateLanguage = onUpdateLanguage,
                                 onSelectBannerFile = onSelectBannerFile,
                                 onClearBanner = onClearBanner,
                                 onUpdateVolumeLimit = controller::setMaxVolumeLimit,
@@ -455,6 +458,7 @@ private fun CompactNavigationRail(
     onToggleTheme: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
+    val strings = LocalDesktopStrings.current
     val itemOffsets = remember { mutableStateMapOf<Int, Float>() }
     val selectedIndex = DesktopPage.entries.indexOf(currentPage)
     val density = LocalDensity.current
@@ -538,7 +542,7 @@ private fun CompactNavigationRail(
                             )
                         }
                         Text(
-                            text = destination.railLabel,
+                            text = strings.tabLabel(index),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             color = labelColor,
@@ -1056,8 +1060,9 @@ private fun HardwareProcessingList(state: DacUiState, controller: DesktopDacCont
                 )
             },
             {
+                val ledNames = LocalDesktopStrings.current.ledModeNames()
                 DropdownSetting(
-                    title = "Indicator LED",
+                    title = desktopString("indicator_led"),
                     value = ledNames.getOrElse(state.ledPos) { "Unknown" },
                     options = ledNames,
                     enabled = !state.isSyncing,
@@ -1213,6 +1218,7 @@ private fun PresetsWorkspace(
 ) {
     val cs = MaterialTheme.colorScheme
     val themeMeta = LocalDesktopThemeMeta.current
+    val strings = LocalDesktopStrings.current
     val pickerScope = rememberCoroutineScope()
     val primaryPaneColor = if (themeMeta.isAmoled) Color.Black else if (themeMeta.isDark) cs.surface else cs.surfaceContainerLowest
     val companionPaneColor = cs.surfaceContainerLow
@@ -1395,6 +1401,7 @@ private fun SelectedPresetDetailCard(
         InfoRow("Balance", Cs43198Spec.formatBalanceDb(preset.balanceBaseValue))
         InfoRow("Gain", if (preset.isHighGain) "High (2.0 Vrms)" else "Low (1.0 Vrms)")
         InfoRow("Filter", filterNames.getOrElse(preset.digitalFilterPos) { "Unknown" })
+        val ledNames = LocalDesktopStrings.current.ledModeNames()
         InfoRow("LED", ledNames.getOrElse(preset.ledPos) { "Unknown" })
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.padding(top = 4.dp)) {
             FilledTonalButton(
@@ -1575,6 +1582,7 @@ private fun SettingsWorkspace(
     customBannerPath: String?,
     onUpdateColorMode: (ColorMode) -> Unit,
     onUpdateKeyColor: (Int) -> Unit,
+    onUpdateLanguage: (AppLanguage) -> Unit = {},
     onSelectBannerFile: (File) -> Unit,
     onClearBanner: () -> Unit,
     onUpdateVolumeLimit: (Int) -> Unit,
@@ -1582,6 +1590,7 @@ private fun SettingsWorkspace(
 ) {
     val cs = MaterialTheme.colorScheme
     val themeMeta = LocalDesktopThemeMeta.current
+    val strings = LocalDesktopStrings.current
     val pickerScope = rememberCoroutineScope()
     val primaryPaneColor = if (themeMeta.isAmoled) Color.Black else if (themeMeta.isDark) cs.surface else cs.surfaceContainerLowest
     var limit by remember(state.maxVolumeIndex) { mutableFloatStateOf(state.maxVolumeIndex.toFloat()) }
@@ -1609,7 +1618,28 @@ private fun SettingsWorkspace(
                     .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                PaneHeader("Settings", "Theme palette, safe output limits, shortcuts, and Linux USB access.")
+                PaneHeader(strings.get("settings_title"), strings.get("settings_subtitle"))
+
+                val languageOptions = AppLanguage.entries
+                val languageLabels = languageOptions.map { strings.languageDisplayLabel(it) }
+                val activeLanguageLabel = strings.languageDisplayLabel(themeSettings.language)
+
+                DesktopExpressiveList(
+                    title = strings.get("language_section"),
+                    content = listOf {
+                        DropdownSetting(
+                            title = strings.get("language_title"),
+                            value = activeLanguageLabel,
+                            options = languageLabels,
+                            enabled = true,
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+                            onSelected = { label ->
+                                val idx = languageLabels.indexOf(label)
+                                if (idx >= 0) onUpdateLanguage(languageOptions[idx])
+                            }
+                        )
+                    }
+                )
 
                 DesktopExpressiveList(
                     title = "Color palette",
@@ -2218,5 +2248,3 @@ private val filterNames = listOf(
     "Slow · phase compensated",
     "Non-oversampling"
 )
-
-private val ledNames = listOf("Follow sample rate", "Always off", "Always red")

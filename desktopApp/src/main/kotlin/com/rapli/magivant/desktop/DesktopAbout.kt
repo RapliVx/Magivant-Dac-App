@@ -120,6 +120,7 @@ private fun openExternalUrl(url: String, scope: kotlinx.coroutines.CoroutineScop
 fun AboutWorkspace(appLogo: ImageVector?) {
     val cs = MaterialTheme.colorScheme
     val themeMeta = LocalDesktopThemeMeta.current
+    val strings = LocalDesktopStrings.current
     val scope = rememberCoroutineScope()
     val primaryPaneColor = if (themeMeta.isAmoled) Color.Black else if (themeMeta.isDark) cs.surface else cs.surfaceContainerLowest
 
@@ -143,7 +144,7 @@ fun AboutWorkspace(appLogo: ImageVector?) {
                     .padding(horizontal = 24.dp, vertical = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                PaneHeader("About", "Application version, developer profile, links, and DAC hardware info.")
+                PaneHeader(strings.get("about_title"), strings.get("about_subtitle"))
 
                 DesktopExpressiveList(
                     content = listOf {
@@ -208,7 +209,7 @@ fun AboutWorkspace(appLogo: ImageVector?) {
                                     }
                                 }
                                 Text(
-                                    text = "Desktop hardware control panel for the Leteciel Magivant CS43198 USB DAC on Linux.",
+                                    text = strings.get("about_desktop_desc"),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = cs.onSurfaceVariant
                                 )
@@ -218,7 +219,7 @@ fun AboutWorkspace(appLogo: ImageVector?) {
                 )
 
                 DesktopExpressiveList(
-                    title = "Developer",
+                    title = strings.get("about_developer_section"),
                     content = listOf {
                         Row(
                             modifier = Modifier
@@ -281,7 +282,7 @@ fun AboutWorkspace(appLogo: ImageVector?) {
                                 onClick = { openExternalUrl(profile.profileUrl, scope) },
                                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
                             ) {
-                                Text("Open GitHub")
+                                Text(strings.get("about_open_github"))
                                 Spacer(Modifier.width(6.dp))
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.OpenInNew,
@@ -295,14 +296,14 @@ fun AboutWorkspace(appLogo: ImageVector?) {
 
                 val projectCard: @Composable (Modifier) -> Unit = { mod ->
                     DesktopExpressiveList(
-                        title = "Project",
+                        title = strings.get("about_project_section"),
                         modifier = mod,
                         fillItemHeight = false,
                         content = listOf(
                             {
                                 AboutLinkRow(
                                     icon = Icons.Filled.Code,
-                                    title = "GitHub Repository",
+                                    title = strings.get("about_github_repo"),
                                     subtitle = "${profile.login}/Magivant-Dac-App",
                                     onClick = { openExternalUrl(profile.repositoryUrl, scope) }
                                 )
@@ -310,16 +311,16 @@ fun AboutWorkspace(appLogo: ImageVector?) {
                             {
                                 AboutLinkRow(
                                     icon = Icons.Filled.NewReleases,
-                                    title = "Releases",
-                                    subtitle = "Download Android & Linux updates",
+                                    title = strings.get("about_releases"),
+                                    subtitle = strings.get("about_releases_summary"),
                                     onClick = { openExternalUrl(profile.releasesUrl, scope) }
                                 )
                             },
                             {
                                 AboutLinkRow(
                                     icon = Icons.Filled.BugReport,
-                                    title = "Report an Issue",
-                                    subtitle = "Feedback and bug reports on GitHub",
+                                    title = strings.get("about_report_issue"),
+                                    subtitle = strings.get("about_report_issue_summary"),
                                     onClick = { openExternalUrl(profile.issuesUrl, scope) }
                                 )
                             }
@@ -329,22 +330,22 @@ fun AboutWorkspace(appLogo: ImageVector?) {
 
                 val hardwareCard: @Composable (Modifier) -> Unit = { mod ->
                     DesktopExpressiveList(
-                        title = "Hardware",
+                        title = strings.get("about_hardware_section"),
                         modifier = mod,
                         fillItemHeight = isWide,
                         content = listOf(
                             {
                                 AboutInfoRow(
                                     icon = Icons.Filled.Memory,
-                                    title = "Cirrus Logic CS43198",
-                                    subtitle = "Digital filters, gain stage, volume & balance trim"
+                                    title = strings.get("hardware_dac_chip"),
+                                    subtitle = strings.get("about_dac_chip_subtitle")
                                 )
                             },
                             {
                                 AboutInfoRow(
                                     icon = Icons.Filled.Usb,
-                                    title = "Comtrue USB Audio Bridge",
-                                    subtitle = "Supported USB IDs: 2FC6:F13A, 2FC6:F13B"
+                                    title = strings.get("hardware_usb_bridge"),
+                                    subtitle = strings.get("about_usb_bridge_subtitle")
                                 )
                             }
                         )

@@ -46,6 +46,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -153,7 +154,7 @@ fun MagivantAboutScreen(
                         )
                     }
                     Text(
-                        text = "Hardware control companion for the Leteciel Magivant CS43198 USB DAC.",
+                        text = stringResource(R.string.about_android_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = cs.onSurfaceVariant
                     )
@@ -162,7 +163,7 @@ fun MagivantAboutScreen(
         }
 
         ExpressiveList(
-            title = "Developer",
+            title = stringResource(R.string.about_developer_section),
             content = listOf {
                 ExpressiveListItem(
                     onClick = { openUrl(context, profile.profileUrl) },
@@ -228,7 +229,7 @@ fun MagivantAboutScreen(
         )
 
         ExpressiveList(
-            title = "Project",
+            title = stringResource(R.string.about_project_section),
             content = listOf(
                 {
                     ExpressiveListItem(
@@ -236,7 +237,7 @@ fun MagivantAboutScreen(
                         leadingContent = {
                             Icon(Icons.Filled.Code, contentDescription = null, tint = cs.primary)
                         },
-                        headlineContent = { Text("GitHub Repository", color = cs.onSurface) },
+                        headlineContent = { Text(stringResource(R.string.about_github_repo), color = cs.onSurface) },
                         supportingContent = { Text("${profile.login}/Magivant-Dac-App", color = cs.onSurfaceVariant) },
                         trailingContent = {
                             Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
@@ -249,8 +250,8 @@ fun MagivantAboutScreen(
                         leadingContent = {
                             Icon(Icons.Filled.NewReleases, contentDescription = null, tint = cs.primary)
                         },
-                        headlineContent = { Text("Releases", color = cs.onSurface) },
-                        supportingContent = { Text("Download Android & Linux updates", color = cs.onSurfaceVariant) },
+                        headlineContent = { Text(stringResource(R.string.about_releases), color = cs.onSurface) },
+                        supportingContent = { Text(stringResource(R.string.about_releases_summary), color = cs.onSurfaceVariant) },
                         trailingContent = {
                             Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
                         }
@@ -262,8 +263,8 @@ fun MagivantAboutScreen(
                         leadingContent = {
                             Icon(Icons.Filled.BugReport, contentDescription = null, tint = cs.primary)
                         },
-                        headlineContent = { Text("Report an Issue", color = cs.onSurface) },
-                        supportingContent = { Text("Feedback and bug reports on GitHub", color = cs.onSurfaceVariant) },
+                        headlineContent = { Text(stringResource(R.string.about_report_issue), color = cs.onSurface) },
+                        supportingContent = { Text(stringResource(R.string.about_report_issue_summary), color = cs.onSurfaceVariant) },
                         trailingContent = {
                             Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
                         }
@@ -273,15 +274,15 @@ fun MagivantAboutScreen(
         )
 
         ExpressiveList(
-            title = "Hardware",
+            title = stringResource(R.string.about_hardware_section),
             content = listOf(
                 {
                     ExpressiveListItem(
                         leadingContent = {
                             Icon(Icons.Filled.Memory, contentDescription = null, tint = cs.primary)
                         },
-                        headlineContent = { Text("Cirrus Logic CS43198", color = cs.onSurface) },
-                        supportingContent = { Text("Digital filters, gain stage, volume & balance trim", color = cs.onSurfaceVariant) }
+                        headlineContent = { Text(stringResource(R.string.hardware_dac_chip), color = cs.onSurface) },
+                        supportingContent = { Text(stringResource(R.string.about_dac_chip_subtitle), color = cs.onSurfaceVariant) }
                     )
                 },
                 {
@@ -289,8 +290,8 @@ fun MagivantAboutScreen(
                         leadingContent = {
                             Icon(Icons.Filled.Usb, contentDescription = null, tint = cs.primary)
                         },
-                        headlineContent = { Text("Comtrue USB Audio Bridge", color = cs.onSurface) },
-                        supportingContent = { Text("Supported USB IDs: 2FC6:F13A, 2FC6:F13B", color = cs.onSurfaceVariant) }
+                        headlineContent = { Text(stringResource(R.string.hardware_usb_bridge), color = cs.onSurface) },
+                        supportingContent = { Text(stringResource(R.string.about_usb_bridge_subtitle), color = cs.onSurfaceVariant) }
                     )
                 }
             )
@@ -312,6 +313,8 @@ private fun readAppVersionName(context: Context): String = runCatching {
 
 private fun openUrl(context: Context, url: String) {
     runCatching {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     }
 }

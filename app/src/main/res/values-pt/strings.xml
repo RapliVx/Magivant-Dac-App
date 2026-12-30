@@ -1,0 +1,48 @@
+<resources>
+    <!-- Navigation tabs -->
+    <string name="tab_presets">Predefinições</string>
+    <string name="tab_settings">Configurações</string>
+    <string name="tab_about">Sobre</string>
+
+    <!-- Indicator LED modes -->
+    <string name="indicator_led">LED indicador</string>
+    <string name="led_mode_on">Ligado</string>
+    <string name="led_mode_off_volatile">Desligado (sem salvar)</string>
+    <string name="led_mode_off_persistent">Desligado (salvar)</string>
+    <string name="led_mode_on_desc">Ativo - o LED permanece aceso durante o uso</string>
+    <string name="led_mode_off_volatile_desc">Desativado temporário - redefine ao reconectar</string>
+    <string name="led_mode_off_persistent_desc">Desativado permanente - salvo na memória do hardware</string>
+
+    <!-- Language & Settings -->
+    <string name="settings_title">Configurações</string>
+    <string name="settings_subtitle">Idioma, paleta de tema, limite de volume seguro, atalhos e acesso USB no Linux.</string>
+    <string name="language_section">Idioma</string>
+    <string name="language_title">Idioma do app</string>
+    <string name="language_system">Padrão do sistema</string>
+    <string name="language_system_summary">Seguir o idioma do dispositivo automaticamente</string>
+    <string name="interface_scale">Escala da interface</string>
+
+    <!-- Cropper -->
+    <string name="crop_banner_title">Recortar banner</string>
+    <string name="crop_apply">Aplicar</string>
+    <string name="crop_cancel">Cancelar recorte</string>
+    <string name="crop_hint_free">Arraste cantos ou bordas livremente</string>
+    <string name="crop_hint_locked_desktop">Arraste para mover · Role para zoom · Clique duplo</string>
+
+    <!-- About -->
+    <string name="about_title">Sobre</string>
+    <string name="about_subtitle">Versão do app, perfil do desenvolvedor, links e informações do DAC.</string>
+    <string name="about_android_desc">Aplicativo de controle de hardware para o Leteciel Magivant CS43198 USB DAC.</string>
+    <string name="about_desktop_desc">Painel de controle desktop para o Leteciel Magivant CS43198 USB DAC no Linux.</string>
+    <string name="about_developer_section">Desenvolvedor</string>
+    <string name="about_open_github">Abrir GitHub</string>
+    <string name="about_project_section">Projeto</string>
+    <string name="about_github_repo">Repositório GitHub</string>
+    <string name="about_releases">Lançamentos</string>
+    <string name="about_releases_summary">Baixar atualizações para Android &amp; Linux</string>
+    <string name="about_report_issue">Relatar problema</string>
+    <string name="about_report_issue_summary">Feedback e relatos de bugs no GitHub</string>
+    <string name="about_hardware_section">Hardware</string>
+    <string name="about_dac_chip_subtitle">Filtros digitais, ganho, volume e balanço</string>
+    <string name="about_usb_bridge_subtitle">IDs USB compatíveis: 2FC6:F13A, 2FC6:F13B</string>
+</resources>

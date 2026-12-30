@@ -1,3 +1,64 @@
 <resources>
-    <string name="app_name">Magivant-DAC</string>
+    <string name="app_name" translatable="false">Magivant-DAC</string>
+
+    <!-- Navigation tabs -->
+    <string name="tab_dac" translatable="false">DAC</string>
+    <string name="tab_presets">Presets</string>
+    <string name="tab_settings">Settings</string>
+    <string name="tab_about">About</string>
+
+    <!-- Indicator LED modes -->
+    <string name="indicator_led">Indicator LED</string>
+    <string name="led_mode_on">On</string>
+    <string name="led_mode_off_volatile">Off (No Save)</string>
+    <string name="led_mode_off_persistent">Off (Save)</string>
+    <string name="led_mode_on_desc">Active - LED remains illuminated during operation</string>
+    <string name="led_mode_off_volatile_desc">Disabled (Volatile) - resets after power cycle</string>
+    <string name="led_mode_off_persistent_desc">Disabled (Persistent) - saved to hardware memory</string>
+
+    <!-- Language & Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Language, theme palette, safe output limits, shortcuts, and Linux USB access.</string>
+    <string name="mode_amoled" translatable="false">AMOLED</string>
+    <string name="language_section">Language</string>
+    <string name="language_title">App language</string>
+    <string name="language_system">System default</string>
+    <string name="language_system_summary">Follow device language automatically</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_indonesian" translatable="false">Bahasa Indonesia</string>
+    <string name="language_japanese" translatable="false">日本語</string>
+    <string name="language_chinese_simplified" translatable="false">简体中文</string>
+    <string name="language_korean" translatable="false">한국어</string>
+    <string name="language_spanish" translatable="false">Español</string>
+    <string name="language_french" translatable="false">Français</string>
+    <string name="language_german" translatable="false">Deutsch</string>
+    <string name="language_portuguese" translatable="false">Português</string>
+    <string name="language_russian" translatable="false">Русский</string>
+    <string name="interface_scale">Interface Scale</string>
+
+    <!-- Cropper -->
+    <string name="crop_banner_title">Crop banner</string>
+    <string name="crop_apply">Apply</string>
+    <string name="crop_cancel">Cancel crop</string>
+    <string name="crop_hint_free">Drag corners or edges freely</string>
+    <string name="crop_hint_locked_desktop">Drag to pan · Scroll to zoom · Double-click</string>
+
+    <!-- About -->
+    <string name="about_title">About</string>
+    <string name="about_subtitle">Application version, developer profile, links, and DAC hardware info.</string>
+    <string name="about_android_desc">Hardware control companion for the Leteciel Magivant CS43198 USB DAC.</string>
+    <string name="about_desktop_desc">Desktop hardware control panel for the Leteciel Magivant CS43198 USB DAC on Linux.</string>
+    <string name="about_developer_section">Developer</string>
+    <string name="about_open_github">Open GitHub</string>
+    <string name="about_project_section">Project</string>
+    <string name="about_github_repo">GitHub Repository</string>
+    <string name="about_releases">Releases</string>
+    <string name="about_releases_summary">Download Android &amp; Linux updates</string>
+    <string name="about_report_issue">Report an Issue</string>
+    <string name="about_report_issue_summary">Feedback and bug reports on GitHub</string>
+    <string name="about_hardware_section">Hardware</string>
+    <string name="hardware_dac_chip" translatable="false">Cirrus Logic CS43198</string>
+    <string name="hardware_usb_bridge" translatable="false">Comtrue USB Audio Bridge</string>
+    <string name="about_dac_chip_subtitle">Digital filters, gain stage, volume &amp; balance trim</string>
+    <string name="about_usb_bridge_subtitle">Supported USB IDs: 2FC6:F13A, 2FC6:F13B</string>
 </resources>

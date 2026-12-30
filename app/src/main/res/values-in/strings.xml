@@ -1,0 +1,48 @@
+<resources>
+    <!-- Navigation tabs -->
+    <string name="tab_presets">Preset</string>
+    <string name="tab_settings">Pengaturan</string>
+    <string name="tab_about">Tentang</string>
+
+    <!-- Indicator LED modes -->
+    <string name="indicator_led">Indikator LED</string>
+    <string name="led_mode_on">Nyala</string>
+    <string name="led_mode_off_volatile">Mati (Tidak Simpan)</string>
+    <string name="led_mode_off_persistent">Mati (Simpan)</string>
+    <string name="led_mode_on_desc">Aktif - LED tetap menyala saat beroperasi</string>
+    <string name="led_mode_off_volatile_desc">Nonaktif sementara - reset saat daya dicabut</string>
+    <string name="led_mode_off_persistent_desc">Nonaktif permanen - disimpan ke memori hardware</string>
+
+    <!-- Language & Settings -->
+    <string name="settings_title">Pengaturan</string>
+    <string name="settings_subtitle">Bahasa, palet tema, batas volume aman, pintasan, dan akses USB Linux.</string>
+    <string name="language_section">Bahasa</string>
+    <string name="language_title">Bahasa aplikasi</string>
+    <string name="language_system">Ikuti sistem</string>
+    <string name="language_system_summary">Menyesuaikan bahasa perangkat secara otomatis</string>
+    <string name="interface_scale">Skala Antarmuka</string>
+
+    <!-- Cropper -->
+    <string name="crop_banner_title">Potong banner</string>
+    <string name="crop_apply">Terapkan</string>
+    <string name="crop_cancel">Batal potong</string>
+    <string name="crop_hint_free">Tarik sudut atau sisi secara bebas</string>
+    <string name="crop_hint_locked_desktop">Geser untuk pindah · Scroll untuk zoom · Klik ganda</string>
+
+    <!-- About -->
+    <string name="about_title">Tentang</string>
+    <string name="about_subtitle">Versi aplikasi, profil pengembang, tautan, dan info hardware DAC.</string>
+    <string name="about_android_desc">Aplikasi pendamping kontrol hardware untuk Leteciel Magivant CS43198 USB DAC.</string>
+    <string name="about_desktop_desc">Panel kontrol hardware desktop untuk Leteciel Magivant CS43198 USB DAC di Linux.</string>
+    <string name="about_developer_section">Pengembang</string>
+    <string name="about_open_github">Buka GitHub</string>
+    <string name="about_project_section">Proyek</string>
+    <string name="about_github_repo">Repositori GitHub</string>
+    <string name="about_releases">Rilis</string>
+    <string name="about_releases_summary">Unduh pembaruan Android &amp; Linux</string>
+    <string name="about_report_issue">Laporkan Masalah</string>
+    <string name="about_report_issue_summary">Masukan dan laporan bug di GitHub</string>
+    <string name="about_hardware_section">Hardware</string>
+    <string name="about_dac_chip_subtitle">Filter digital, gain, volume &amp; keseimbangan kanal</string>
+    <string name="about_usb_bridge_subtitle">ID USB didukung: 2FC6:F13A, 2FC6:F13B</string>
+</resources>

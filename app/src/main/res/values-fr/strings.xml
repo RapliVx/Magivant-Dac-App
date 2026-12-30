@@ -1,0 +1,48 @@
+<resources>
+    <!-- Navigation tabs -->
+    <string name="tab_presets">Préréglages</string>
+    <string name="tab_settings">Paramètres</string>
+    <string name="tab_about">À propos</string>
+
+    <!-- Indicator LED modes -->
+    <string name="indicator_led">LED témoin</string>
+    <string name="led_mode_on">Allumé</string>
+    <string name="led_mode_off_volatile">Éteint (temporaire)</string>
+    <string name="led_mode_off_persistent">Éteint (sauvegardé)</string>
+    <string name="led_mode_on_desc">Actif - la LED reste allumée pendant l\'utilisation</string>
+    <string name="led_mode_off_volatile_desc">Désactivé (volatil) - réinitialisé au redémarrage</string>
+    <string name="led_mode_off_persistent_desc">Désactivé (persistant) - enregistré dans le matériel</string>
+
+    <!-- Language & Settings -->
+    <string name="settings_title">Paramètres</string>
+    <string name="settings_subtitle">Langue, palette du thème, limite de volume, raccourcis et accès USB Linux.</string>
+    <string name="language_section">Langue</string>
+    <string name="language_title">Langue de l\'app</string>
+    <string name="language_system">Système par défaut</string>
+    <string name="language_system_summary">Suivre automatiquement la langue de l\'appareil</string>
+    <string name="interface_scale">Échelle de l\'interface</string>
+
+    <!-- Cropper -->
+    <string name="crop_banner_title">Recadrer la bannière</string>
+    <string name="crop_apply">Appliquer</string>
+    <string name="crop_cancel">Annuler le recadrage</string>
+    <string name="crop_hint_free">Faites glisser les coins ou les bords librement</string>
+    <string name="crop_hint_locked_desktop">Glisser pour déplacer · Molette pour zoomer · Double-clic</string>
+
+    <!-- About -->
+    <string name="about_title">À propos</string>
+    <string name="about_subtitle">Version de l\'app, profil du développeur, liens et infos matérielles.</string>
+    <string name="about_android_desc">Compagnon de contrôle matériel pour le DAC USB Leteciel Magivant CS43198.</string>
+    <string name="about_desktop_desc">Panneau de contrôle bureau pour le DAC USB Leteciel Magivant CS43198 sous Linux.</string>
+    <string name="about_developer_section">Développeur</string>
+    <string name="about_open_github">Ouvrir GitHub</string>
+    <string name="about_project_section">Projet</string>
+    <string name="about_github_repo">Dépôt GitHub</string>
+    <string name="about_releases">Versions</string>
+    <string name="about_releases_summary">Télécharger les mises à jour Android &amp; Linux</string>
+    <string name="about_report_issue">Signaler un problème</string>
+    <string name="about_report_issue_summary">Retours et rapports de bugs sur GitHub</string>
+    <string name="about_hardware_section">Matériel</string>
+    <string name="about_dac_chip_subtitle">Filtres numériques, gain, volume &amp; balance</string>
+    <string name="about_usb_bridge_subtitle">ID USB pris en charge : 2FC6:F13A, 2FC6:F13B</string>
+</resources>

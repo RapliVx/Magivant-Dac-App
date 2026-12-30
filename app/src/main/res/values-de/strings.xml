@@ -1,0 +1,48 @@
+<resources>
+    <!-- Navigation tabs -->
+    <string name="tab_presets">Voreinstellungen</string>
+    <string name="tab_settings">Einstellungen</string>
+    <string name="tab_about">Über</string>
+
+    <!-- Indicator LED modes -->
+    <string name="indicator_led">LED-Anzeige</string>
+    <string name="led_mode_on">Ein</string>
+    <string name="led_mode_off_volatile">Aus (temporär)</string>
+    <string name="led_mode_off_persistent">Aus (speichern)</string>
+    <string name="led_mode_on_desc">Aktiv - LED bleibt im Betrieb eingeschaltet</string>
+    <string name="led_mode_off_volatile_desc">Temporär aus - wird nach Trennung zurückgesetzt</string>
+    <string name="led_mode_off_persistent_desc">Dauerhaft aus - im Gerätespeicher gesichert</string>
+
+    <!-- Language & Settings -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_subtitle">Sprache, Farbpalette, Lautstärkelimit, Tastenkürzel und Linux-USB-Zugriff.</string>
+    <string name="language_section">Sprache</string>
+    <string name="language_title">App-Sprache</string>
+    <string name="language_system">Systemstandard</string>
+    <string name="language_system_summary">Automatisch der Gerätesprache folgen</string>
+    <string name="interface_scale">Oberflächenskalierung</string>
+
+    <!-- Cropper -->
+    <string name="crop_banner_title">Banner zuschneiden</string>
+    <string name="crop_apply">Übernehmen</string>
+    <string name="crop_cancel">Zuschneiden abbrechen</string>
+    <string name="crop_hint_free">Ecken oder Kanten frei ziehen</string>
+    <string name="crop_hint_locked_desktop">Ziehen zum Verschieben · Scrollen zum Zoomen · Doppelklick</string>
+
+    <!-- About -->
+    <string name="about_title">Über</string>
+    <string name="about_subtitle">App-Version, Entwicklerprofil, Links und DAC-Hardwareinfos.</string>
+    <string name="about_android_desc">Hardware-Steuerungs-App für den Leteciel Magivant CS43198 USB-DAC.</string>
+    <string name="about_desktop_desc">Desktop-Steuerungsfeld für den Leteciel Magivant CS43198 USB-DAC unter Linux.</string>
+    <string name="about_developer_section">Entwickler</string>
+    <string name="about_open_github">GitHub öffnen</string>
+    <string name="about_project_section">Projekt</string>
+    <string name="about_github_repo">GitHub-Repository</string>
+    <string name="about_releases">Releases</string>
+    <string name="about_releases_summary">Android- &amp; Linux-Updates herunterladen</string>
+    <string name="about_report_issue">Problem melden</string>
+    <string name="about_report_issue_summary">Feedback und Fehlerberichte auf GitHub</string>
+    <string name="about_hardware_section">Hardware</string>
+    <string name="about_dac_chip_subtitle">Digitalfilter, Gain, Lautstärke &amp; Balance</string>
+    <string name="about_usb_bridge_subtitle">Unterstützte USB-IDs: 2FC6:F13A, 2FC6:F13B</string>
+</resources>

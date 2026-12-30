@@ -8,6 +8,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import com.materialkolor.ktx.animateColorScheme
 import com.materialkolor.rememberDynamicColorScheme
+import com.rapli.magivant.i18n.AppLanguage
 import java.util.prefs.Preferences
 
 const val DYNAMIC_KEY_COLOR: Int = 0
@@ -82,12 +83,14 @@ fun toggleLightDarkMode(isCurrentlyDark: Boolean): ColorMode =
 
 data class DesktopThemeSettings(
     val colorMode: ColorMode = ColorMode.SYSTEM,
-    val keyColor: Int = DYNAMIC_KEY_COLOR
+    val keyColor: Int = DYNAMIC_KEY_COLOR,
+    val language: AppLanguage = AppLanguage.SYSTEM
 )
 
 object DesktopThemePreferences {
     private const val KEY_COLOR_MODE = "color_mode"
     private const val KEY_SEED_COLOR = "key_color"
+    private const val KEY_APP_LANGUAGE = "app_language"
     private const val LEGACY_DARK_THEME = "dark_theme"
 
     fun load(prefs: Preferences): DesktopThemeSettings {
@@ -100,7 +103,8 @@ object DesktopThemePreferences {
             ColorMode.SYSTEM
         }
         val keyColor = prefs.getInt(KEY_SEED_COLOR, DYNAMIC_KEY_COLOR)
-        return DesktopThemeSettings(colorMode = colorMode, keyColor = keyColor)
+        val language = AppLanguage.fromTag(prefs.get(KEY_APP_LANGUAGE, AppLanguage.SYSTEM.tag))
+        return DesktopThemeSettings(colorMode = colorMode, keyColor = keyColor, language = language)
     }
 
     fun saveColorMode(prefs: Preferences, mode: ColorMode) {
@@ -110,6 +114,10 @@ object DesktopThemePreferences {
 
     fun saveKeyColor(prefs: Preferences, colorArgb: Int) {
         prefs.putInt(KEY_SEED_COLOR, colorArgb)
+    }
+
+    fun saveLanguage(prefs: Preferences, language: AppLanguage) {
+        prefs.put(KEY_APP_LANGUAGE, language.tag)
     }
 }
 
@@ -150,13 +158,16 @@ fun MagivantDesktopTheme(
         animationSpec = { DesktopMotion.slowEffectsSpec() }
     )
 
+    val strings = DesktopStringLoader.load(themeSettings.language)
+
     CompositionLocalProvider(
         LocalDesktopThemeMeta provides DesktopThemeMeta(
             isDark = isDark,
             isAmoled = isAmoled,
             systemDark = effectiveSystemDark,
             systemAccent = systemAppearance.accent
-        )
+        ),
+        LocalDesktopStrings provides strings
     ) {
         MaterialTheme(
             colorScheme = animatedColorScheme,

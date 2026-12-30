@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Brightness7
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Hearing
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material.icons.filled.Swipe
 import androidx.compose.material.icons.filled.ViewAgenda
@@ -80,6 +81,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -94,6 +96,8 @@ import com.rapli.magivant.ui.components.MagivantSlider
 import com.rapli.magivant.ui.components.MagivantTab
 import com.rapli.magivant.ui.components.ExpressiveListItem
 import com.rapli.magivant.ui.components.ExpressiveSwitchItem
+import com.rapli.magivant.R
+import com.rapli.magivant.i18n.AppLanguage
 import com.rapli.magivant.ui.theme.AppSettings
 import com.rapli.magivant.ui.theme.ColorMode
 import com.rapli.magivant.ui.theme.keyColorOptions
@@ -126,9 +130,11 @@ fun MagivantSettingsScreen(
     onUpdateCustomHeaderUri: (String?) -> Unit,
     onUpdateMaxVolumeLimit: (Int) -> Unit,
     onUpdateStartupPreset: (String) -> Unit,
+    onUpdateLanguage: (AppLanguage) -> Unit = {},
     onReportError: (String) -> Unit,
     onScrollabilityChanged: (Boolean, Boolean) -> Unit = { _, _ -> }
 ) {
+    val systemLocale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
     val listScrollState = rememberScrollState()
     val minOverflowPx = with(LocalDensity.current) { 96.dp.roundToPx() }
     val canScroll by remember(listScrollState, minOverflowPx) {
@@ -201,7 +207,7 @@ fun MagivantSettingsScreen(
         ColorMode.SYSTEM to "System",
         ColorMode.LIGHT to "Light",
         ColorMode.DARK to "Dark",
-        ColorMode.DARKAMOLED to "AMOLED"
+        ColorMode.DARKAMOLED to stringResource(R.string.mode_amoled)
     )
 
     Column(
@@ -444,8 +450,46 @@ fun MagivantSettingsScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        val languageOptions = AppLanguage.entries
+        val resolvedSystem = AppLanguage.resolve(AppLanguage.SYSTEM, systemLocale)
+        val systemLabel = "${stringResource(R.string.language_system)} (${resolvedSystem.nativeName})"
+        val languageLabels = languageOptions.map { option ->
+            when (option) {
+                AppLanguage.SYSTEM -> systemLabel
+                AppLanguage.ENGLISH -> stringResource(R.string.language_english)
+                AppLanguage.INDONESIAN -> stringResource(R.string.language_indonesian)
+                AppLanguage.JAPANESE -> stringResource(R.string.language_japanese)
+                AppLanguage.CHINESE_SIMPLIFIED -> stringResource(R.string.language_chinese_simplified)
+                AppLanguage.KOREAN -> stringResource(R.string.language_korean)
+                AppLanguage.SPANISH -> stringResource(R.string.language_spanish)
+                AppLanguage.FRENCH -> stringResource(R.string.language_french)
+                AppLanguage.GERMAN -> stringResource(R.string.language_german)
+                AppLanguage.PORTUGUESE -> stringResource(R.string.language_portuguese)
+                AppLanguage.RUSSIAN -> stringResource(R.string.language_russian)
+            }
+        }
+        val currentLanguageIndex = languageOptions.indexOf(appSettings.language).coerceAtLeast(0)
+
         ExpressiveList(
-            title = "Interface Scale",
+            title = stringResource(R.string.language_section),
+            content = listOf {
+                ExpressiveDropdownItem(
+                    icon = Icons.Filled.Language,
+                    title = stringResource(R.string.language_title),
+                    summary = stringResource(R.string.language_system_summary),
+                    items = languageLabels,
+                    selectedIndex = currentLanguageIndex,
+                    onItemSelected = { idx ->
+                        onUpdateLanguage(languageOptions.getOrElse(idx) { AppLanguage.SYSTEM })
+                    }
+                )
+            }
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        ExpressiveList(
+            title = stringResource(R.string.interface_scale),
             content = listOf {
                 InterfaceScaleItem(
                     dpiScale = appSettings.dpiScale,

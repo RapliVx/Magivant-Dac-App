@@ -1,0 +1,48 @@
+<resources>
+    <!-- Navigation tabs -->
+    <string name="tab_presets">预设</string>
+    <string name="tab_settings">设置</string>
+    <string name="tab_about">关于</string>
+
+    <!-- Indicator LED modes -->
+    <string name="indicator_led">LED 指示灯</string>
+    <string name="led_mode_on">开启</string>
+    <string name="led_mode_off_volatile">关闭（不保存）</string>
+    <string name="led_mode_off_persistent">关闭（保存）</string>
+    <string name="led_mode_on_desc">已启用 - 运行时 LED 保持常亮</string>
+    <string name="led_mode_off_volatile_desc">临时关闭 - 重新通电后恢复</string>
+    <string name="led_mode_off_persistent_desc">永久关闭 - 已保存到硬件内存</string>
+
+    <!-- Language & Settings -->
+    <string name="settings_title">设置</string>
+    <string name="settings_subtitle">语言、主题配色、安全音量上限、快捷键及 Linux USB 访问。</string>
+    <string name="language_section">语言</string>
+    <string name="language_title">应用语言</string>
+    <string name="language_system">跟随系统</string>
+    <string name="language_system_summary">自动跟随设备语言设置</string>
+    <string name="interface_scale">界面缩放</string>
+
+    <!-- Cropper -->
+    <string name="crop_banner_title">裁剪横幅</string>
+    <string name="crop_apply">应用</string>
+    <string name="crop_cancel">取消裁剪</string>
+    <string name="crop_hint_free">自由拖动四角或边缘调整</string>
+    <string name="crop_hint_locked_desktop">拖动平移 · 滚轮缩放 · 双击重置</string>
+
+    <!-- About -->
+    <string name="about_title">关于</string>
+    <string name="about_subtitle">应用版本、开发者资料、链接与 DAC 硬件信息。</string>
+    <string name="about_android_desc">适用于 Leteciel Magivant CS43198 USB DAC 的硬件控制伴侣应用。</string>
+    <string name="about_desktop_desc">适用于 Linux 的 Leteciel Magivant CS43198 USB DAC 桌面控制面板。</string>
+    <string name="about_developer_section">开发者</string>
+    <string name="about_open_github">打开 GitHub</string>
+    <string name="about_project_section">项目</string>
+    <string name="about_github_repo">GitHub 仓库</string>
+    <string name="about_releases">版本发布</string>
+    <string name="about_releases_summary">下载 Android &amp; Linux 更新</string>
+    <string name="about_report_issue">报告问题</string>
+    <string name="about_report_issue_summary">在 GitHub 提交反馈与错误报告</string>
+    <string name="about_hardware_section">硬件</string>
+    <string name="about_dac_chip_subtitle">数字滤波、增益、音量与声道平衡</string>
+    <string name="about_usb_bridge_subtitle">支持的 USB ID: 2FC6:F13A, 2FC6:F13B</string>
+</resources>

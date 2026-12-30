@@ -32,6 +32,13 @@ kotlin {
     jvmToolchain(21)
 }
 
+tasks.named<Copy>("processResources") {
+    from(rootProject.file("app/src/main/res")) {
+        include("values/strings.xml", "values-*/strings.xml")
+        into("i18n")
+    }
+}
+
 compose.desktop {
     application {
         mainClass = "com.rapli.magivant.desktop.MainKt"
