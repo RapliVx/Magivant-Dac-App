@@ -64,6 +64,7 @@ import org.jetbrains.skia.Image as SkiaImage
 import java.awt.Desktop
 import java.net.HttpURLConnection
 import java.net.URI
+import java.util.concurrent.TimeUnit
 
 private const val DESKTOP_VERSION_BADGE = "3.7-Desktop-Expressive"
 
@@ -102,10 +103,25 @@ private suspend fun loadGitHubAvatar(url: String): ImageBitmap? = withContext(Di
 
 private fun openExternalUrl(url: String, scope: kotlinx.coroutines.CoroutineScope) {
     scope.launch(Dispatchers.IO) {
-        val opened = runCatching {
-            val process = ProcessBuilder("xdg-open", url).start()
-            process.waitFor() == 0
-        }.getOrDefault(false)
+        val candidates = buildList {
+            add(listOf("xdg-open", url))
+            add(listOf("gio", "open", url))
+            add(listOf("kde-open", url))
+            val envBrowser = System.getenv("BROWSER")?.trim()
+            if (!envBrowser.isNullOrEmpty()) {
+                val parts = envBrowser.split(Regex("\\s+")).filter(String::isNotBlank)
+                if (parts.isNotEmpty()) add(parts + url)
+            }
+        }
+        val opened = candidates.any { command ->
+            runCatching {
+                val process = ProcessBuilder(command)
+                    .redirectErrorStream(true)
+                    .start()
+                val finished = process.waitFor(5, TimeUnit.SECONDS)
+                !finished || process.exitValue() == 0
+            }.getOrDefault(false)
+        }
         if (!opened) {
             runCatching {
                 if (Desktop.isDesktopSupported()) {

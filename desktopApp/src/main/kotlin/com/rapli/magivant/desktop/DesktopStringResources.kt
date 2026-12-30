@@ -31,7 +31,7 @@ class DesktopStringBundle(
 
     fun languageDisplayLabel(
         option: AppLanguage,
-        systemLocale: Locale = Locale.getDefault()
+        systemLocale: Locale = resolveLinuxDisplayLocale()
     ): String = when (option) {
         AppLanguage.SYSTEM -> {
             val resolved = AppLanguage.resolve(AppLanguage.SYSTEM, systemLocale)
@@ -48,6 +48,33 @@ class DesktopStringBundle(
         AppLanguage.PORTUGUESE -> get("language_portuguese")
         AppLanguage.RUSSIAN -> get("language_russian")
     }
+}
+
+internal fun resolveLinuxDisplayLocale(
+    env: Map<String, String> = System.getenv(),
+    fallback: Locale = Locale.getDefault(Locale.Category.DISPLAY)
+): Locale {
+    val candidates = buildList {
+        env["LC_ALL"]?.takeIf(String::isNotBlank)?.let(::add)
+        env["LC_MESSAGES"]?.takeIf(String::isNotBlank)?.let(::add)
+        env["LANGUAGE"]?.split(':')?.firstOrNull { entry ->
+            val trimmed = entry.trim()
+            trimmed.isNotEmpty() && !trimmed.equals("C", ignoreCase = true) && !trimmed.equals("POSIX", ignoreCase = true)
+        }?.let(::add)
+        env["LANG"]?.takeIf(String::isNotBlank)?.let(::add)
+    }
+    for (raw in candidates) {
+        val cleaned = raw.trim()
+            .substringBefore('.')
+            .substringBefore('@')
+            .replace('_', '-')
+        if (cleaned.isEmpty() || cleaned.equals("C", ignoreCase = true) || cleaned.equals("POSIX", ignoreCase = true)) {
+            continue
+        }
+        val locale = Locale.forLanguageTag(cleaned)
+        if (locale.language.isNotBlank()) return locale
+    }
+    return fallback
 }
 
 object DesktopStringLoader {
@@ -77,14 +104,17 @@ object DesktopStringLoader {
     private fun loadResource(resDir: String): Map<String, String> =
         cache.computeIfAbsent(resDir) { dir ->
             val path = "i18n/$dir/strings.xml"
-            val stream = Thread.currentThread().contextClassLoader.getResourceAsStream(path)
+            val classLoader = Thread.currentThread().contextClassLoader
+                ?: DesktopStringLoader::class.java.classLoader
+                ?: ClassLoader.getSystemClassLoader()
+            val stream = classLoader.getResourceAsStream(path)
                 ?: return@computeIfAbsent emptyMap()
             runCatching { stream.use(::parseAndroidStringsXml) }.getOrDefault(emptyMap())
         }
 
     fun load(
         language: AppLanguage,
-        systemLocale: Locale = Locale.getDefault()
+        systemLocale: Locale = resolveLinuxDisplayLocale()
     ): DesktopStringBundle {
         val fallback = loadResource(DEFAULT_RES_DIR)
         val resolved = AppLanguage.resolve(language, systemLocale)

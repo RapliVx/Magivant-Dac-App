@@ -1,11 +1,16 @@
 pkgname=magivant-dac
 pkgver=3.7.0
-pkgrel=4
+pkgrel=5
 pkgdesc='Expressive desktop control panel for Leteciel Magivant USB DAC'
 arch=('x86_64' 'aarch64')
 url='https://github.com/RapliVx/Magivant-Dac-App'
 license=('unknown')
 depends=('libglvnd' 'libx11' 'fontconfig' 'gcc-libs')
+optdepends=(
+    'zenity: native GTK file picker'
+    'kdialog: native KDE file picker'
+    'xdg-utils: open links in default browser'
+)
 makedepends=('git' 'jdk21-openjdk')
 source=("git+https://github.com/RapliVx/Magivant-Dac-App.git#branch=master")
 sha256sums=('SKIP')

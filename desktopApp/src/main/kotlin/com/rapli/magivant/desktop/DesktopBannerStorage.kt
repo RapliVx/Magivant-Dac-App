@@ -24,7 +24,9 @@ import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.File
 import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.prefs.Preferences
@@ -69,12 +71,7 @@ class DesktopBannerStorage(
                 source.inputStream().use { input ->
                     temp.outputStream().use { output -> input.copyTo(output) }
                 }
-                Files.move(
-                    temp.toPath(),
-                    target.toPath(),
-                    StandardCopyOption.ATOMIC_MOVE,
-                    StandardCopyOption.REPLACE_EXISTING
-                )
+                moveReplacing(temp.toPath(), target.toPath())
             } catch (error: Exception) {
                 temp.delete()
                 target.delete()
@@ -128,12 +125,7 @@ class DesktopBannerStorage(
             val temp = File.createTempFile(FILE_PREFIX, ".tmp", bannerDir)
             try {
                 temp.writeBytes(croppedBytes)
-                Files.move(
-                    temp.toPath(),
-                    target.toPath(),
-                    StandardCopyOption.ATOMIC_MOVE,
-                    StandardCopyOption.REPLACE_EXISTING
-                )
+                moveReplacing(temp.toPath(), target.toPath())
             } catch (error: Exception) {
                 temp.delete()
                 target.delete()
@@ -163,6 +155,16 @@ class DesktopBannerStorage(
             runCatching { preferences.flush() }
             cachedCustomBanner = null
             deleteOldBannerFiles(keep = null)
+        }
+    }
+
+    private fun moveReplacing(source: Path, target: Path) {
+        try {
+            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } catch (_: AtomicMoveNotSupportedException) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING)
+        } catch (_: UnsupportedOperationException) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING)
         }
     }
 
@@ -580,7 +582,10 @@ private fun NamedNodeMap.getIntAttr(name: String): Int? =
     getNamedItem(name)?.let(Node::getNodeValue)?.toIntOrNull()
 
 private fun loadDefaultBannerFrames(): List<DesktopBannerFrame> = runCatching {
-    val stream = Thread.currentThread().contextClassLoader.getResourceAsStream(DEFAULT_BANNER_RESOURCE)
+    val classLoader = Thread.currentThread().contextClassLoader
+        ?: DesktopBannerStorage::class.java.classLoader
+        ?: ClassLoader.getSystemClassLoader()
+    val stream = classLoader.getResourceAsStream(DEFAULT_BANNER_RESOURCE)
         ?: return emptyList()
     stream.use { input ->
         val image = ImageIO.read(input) ?: return emptyList()

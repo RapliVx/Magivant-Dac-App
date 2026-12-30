@@ -85,4 +85,43 @@ class LinuxSystemThemeTest {
         assertFalse(pywal.isEmpty())
         assertTrue(LinuxSystemThemeDetector.parsePywalColorsJson("{}") == null)
     }
+
+    @Test
+    fun parsesGtkSettingsKdeGlobalsAndGnomePrefersDark() {
+        val gtkDark = """
+            [Settings]
+            gtk-application-prefer-dark-theme=1
+        """.trimIndent()
+        assertEquals(true, LinuxSystemThemeDetector.parseGtkSettingsPrefersDark(gtkDark))
+
+        val gtkThemeDark = """
+            [Settings]
+            gtk-application-prefer-dark-theme=0
+            gtk-theme-name=Adwaita-dark
+        """.trimIndent()
+        assertEquals(true, LinuxSystemThemeDetector.parseGtkSettingsPrefersDark(gtkThemeDark))
+
+        val gtkLight = """
+            [Settings]
+            gtk-application-prefer-dark-theme=false
+            gtk-theme-name=Adwaita
+        """.trimIndent()
+        assertEquals(false, LinuxSystemThemeDetector.parseGtkSettingsPrefersDark(gtkLight))
+
+        val kdeDark = """
+            [Colors:Window]
+            BackgroundNormal=30,30,46
+        """.trimIndent()
+        assertEquals(true, LinuxSystemThemeDetector.parseKdeGlobalsPrefersDark(kdeDark))
+
+        val kdeLight = """
+            [Colors:Window]
+            BackgroundNormal=239,240,241
+        """.trimIndent()
+        assertEquals(false, LinuxSystemThemeDetector.parseKdeGlobalsPrefersDark(kdeLight))
+
+        assertEquals(true, LinuxSystemThemeDetector.parseGnomeColorScheme("'prefer-dark'"))
+        assertEquals(false, LinuxSystemThemeDetector.parseGnomeColorScheme("'prefer-light'"))
+        assertNull(LinuxSystemThemeDetector.parseGnomeColorScheme("'default'"))
+    }
 }

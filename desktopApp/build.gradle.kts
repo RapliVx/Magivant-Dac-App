@@ -51,6 +51,9 @@ compose.desktop {
             description = "Magivant DAC 3.7-Desktop-Expressive"
             linux {
                 appCategory = "AudioVideo"
+                menuGroup = "AudioVideo;Audio;"
+                shortcut = true
+                debMaintainer = "RapliVx <https://github.com/RapliVx/Magivant-Dac-App>"
                 iconFile.set(project.file("src/main/resources/magivant-dac.png"))
             }
         }

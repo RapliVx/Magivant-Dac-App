@@ -66,18 +66,28 @@ object LinuxSystemThemeDetector {
         cacheHome: File = defaultCacheHome(),
         desktopEnv: String? = System.getenv("XDG_CURRENT_DESKTOP")
     ): LinuxSystemAppearance {
-        val prefersDark = runCommand(
-            listOf(
-                "gdbus", "call", "--session",
-                "--dest", "org.freedesktop.portal.Desktop",
-                "--object-path", "/org/freedesktop/portal/desktop",
-                "--method", "org.freedesktop.portal.Settings.Read",
-                "org.freedesktop.appearance", "color-scheme"
-            )
-        )?.let(::parsePortalColorScheme)
+        val prefersDark = readPortalColorScheme()
+            ?: readFallbackPrefersDark(configHome, desktopEnv)
 
         val accent = detectAccent(configHome, cacheHome, desktopEnv)
         return LinuxSystemAppearance(accent = accent, prefersDark = prefersDark)
+    }
+
+    internal fun readFallbackPrefersDark(configHome: File, desktopEnv: String?): Boolean? {
+        readFileSafely(File(configHome, "gtk-4.0/settings.ini"))
+            ?.let(::parseGtkSettingsPrefersDark)
+            ?.let { return it }
+
+        readFileSafely(File(configHome, "gtk-3.0/settings.ini"))
+            ?.let(::parseGtkSettingsPrefersDark)
+            ?.let { return it }
+
+        readFileSafely(File(configHome, "kdeglobals"))
+            ?.let(::parseKdeGlobalsPrefersDark)
+            ?.let { return it }
+
+        readGnomeColorScheme(desktopEnv)?.let { return it }
+        return null
     }
 
     private fun detectAccent(
@@ -154,6 +164,14 @@ object LinuxSystemThemeDetector {
         )
     )?.let(::parsePortalAccentColor)
 
+    internal fun readGnomeColorScheme(desktopEnv: String?): Boolean? {
+        val lowerDe = desktopEnv?.lowercase().orEmpty()
+        val isGnomeFamily = listOf("gnome", "ubuntu", "budgie", "cinnamon", "mate", "pantheon").any { it in lowerDe }
+        if (!isGnomeFamily) return null
+        return runCommand(listOf("gsettings", "get", "org.gnome.desktop.interface", "color-scheme"))
+            ?.let(::parseGnomeColorScheme)
+    }
+
     internal fun readGnomeAccent(desktopEnv: String?): Color? {
         val lowerDe = desktopEnv?.lowercase().orEmpty()
         val isGnomeFamily = listOf("gnome", "ubuntu", "budgie", "cinnamon", "pantheon").any { it in lowerDe }
@@ -184,6 +202,69 @@ object LinuxSystemThemeDetector {
         return when (match.groupValues[1].toIntOrNull()) {
             1 -> true
             2 -> false
+            else -> null
+        }
+    }
+
+    fun parseGtkSettingsPrefersDark(ini: String): Boolean? {
+        var preferDark: Boolean? = null
+        var themeName: String? = null
+        for (rawLine in ini.lineSequence()) {
+            val line = rawLine.trim()
+            if (line.isEmpty() || line.startsWith("#") || line.startsWith(";") || line.startsWith("[")) continue
+            val eq = line.indexOf('=')
+            if (eq <= 0) continue
+            val key = line.substring(0, eq).trim().lowercase()
+            val value = line.substring(eq + 1).trim()
+            when (key) {
+                "gtk-application-prefer-dark-theme" -> {
+                    preferDark = when (value.lowercase()) {
+                        "1", "true", "yes" -> true
+                        "0", "false", "no" -> false
+                        else -> null
+                    }
+                }
+                "gtk-theme-name" -> themeName = value
+            }
+        }
+        if (preferDark == true) return true
+        if (themeName?.contains("dark", ignoreCase = true) == true) return true
+        return preferDark
+    }
+
+    fun parseKdeGlobalsPrefersDark(content: String): Boolean? {
+        var section = ""
+        for (rawLine in content.lineSequence()) {
+            val line = rawLine.trim()
+            if (line.isEmpty() || line.startsWith("#") || line.startsWith(";")) continue
+            if (line.startsWith("[") && line.endsWith("]")) {
+                section = line.substring(1, line.length - 1).trim()
+                continue
+            }
+            val eq = line.indexOf('=')
+            if (eq <= 0) continue
+            val key = line.substring(0, eq).trim()
+            val value = line.substring(eq + 1).trim()
+            if (section.equals("Colors:Window", ignoreCase = true) && key.equals("BackgroundNormal", ignoreCase = true)) {
+                val color = parseKdeColor(value) ?: return null
+                val luminance = 0.2126f * (color.red * 255f) +
+                    0.7152f * (color.green * 255f) +
+                    0.0722f * (color.blue * 255f)
+                return when {
+                    luminance < 115f -> true
+                    luminance > 140f -> false
+                    else -> null
+                }
+            }
+        }
+        return null
+    }
+
+    fun parseGnomeColorScheme(output: String): Boolean? {
+        val cleaned = output.trim().trim('\'', '"').lowercase()
+        return when (cleaned) {
+            "prefer-dark" -> true
+            "prefer-light" -> false
             else -> null
         }
     }
@@ -310,11 +391,14 @@ internal class LinuxSystemThemePoller(
 
     private val gtk4File = File(configHome, "gtk-4.0/gtk.css")
     private val gtk3File = File(configHome, "gtk-3.0/gtk.css")
+    private val gtk4SettingsFile = File(configHome, "gtk-4.0/settings.ini")
+    private val gtk3SettingsFile = File(configHome, "gtk-3.0/settings.ini")
     private val kdeFile = File(configHome, "kdeglobals")
     private val pywalFile = File(cacheHome, "wal/colors.json")
 
     private var lastStamps: List<FileStamp>? = null
     private var cachedFileAccent: SystemAccentInfo = SystemAccentInfo(null, "Default")
+    private var cachedFallbackPrefersDark: Boolean? = null
     private var lastColorSchemeCheckMs: Long = -1L
     private var cachedPrefersDark: Boolean? = null
     private var lastPortalAccentCheckMs: Long = -1L
@@ -326,6 +410,22 @@ internal class LinuxSystemThemePoller(
             cachedPrefersDark = LinuxSystemThemeDetector.readPortalColorScheme()
             lastColorSchemeCheckMs = nowMs
         }
+
+        val currentStamps = listOf(
+            stamp(gtk4File),
+            stamp(gtk3File),
+            stamp(gtk4SettingsFile),
+            stamp(gtk3SettingsFile),
+            stamp(kdeFile),
+            stamp(pywalFile)
+        )
+        if (currentStamps != lastStamps) {
+            lastStamps = currentStamps
+            cachedFileAccent = resolveFileOrGnomeAccent()
+            cachedFallbackPrefersDark = LinuxSystemThemeDetector.readFallbackPrefersDark(configHome, desktopEnv)
+        }
+
+        val effectivePrefersDark = cachedPrefersDark ?: cachedFallbackPrefersDark
 
         val shouldCheckPortalAccent = lastPortalAccentCheckMs < 0L ||
             (portalAccentSupported && nowMs - lastPortalAccentCheckMs >= colorSchemeIntervalMs) ||
@@ -341,24 +441,13 @@ internal class LinuxSystemThemePoller(
         cachedPortalAccent?.let { color ->
             return LinuxSystemAppearance(
                 accent = SystemAccentInfo(color, "XDG Portal"),
-                prefersDark = cachedPrefersDark
+                prefersDark = effectivePrefersDark
             )
-        }
-
-        val currentStamps = listOf(
-            stamp(gtk4File),
-            stamp(gtk3File),
-            stamp(kdeFile),
-            stamp(pywalFile)
-        )
-        if (currentStamps != lastStamps) {
-            lastStamps = currentStamps
-            cachedFileAccent = resolveFileOrGnomeAccent()
         }
 
         return LinuxSystemAppearance(
             accent = cachedFileAccent,
-            prefersDark = cachedPrefersDark
+            prefersDark = effectivePrefersDark
         )
     }
 

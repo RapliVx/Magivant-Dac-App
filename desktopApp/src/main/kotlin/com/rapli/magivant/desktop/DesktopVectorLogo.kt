@@ -66,7 +66,10 @@ internal fun parseAndroidVectorXml(input: InputStream): ParsedVectorDrawable? {
 }
 
 fun loadMagivantLogoVector(resourceName: String = DEFAULT_LOGO_XML_RESOURCE): ImageVector? = runCatching {
-    val stream = Thread.currentThread().contextClassLoader.getResourceAsStream(resourceName)
+    val classLoader = Thread.currentThread().contextClassLoader
+        ?: ParsedVectorDrawable::class.java.classLoader
+        ?: ClassLoader.getSystemClassLoader()
+    val stream = classLoader.getResourceAsStream(resourceName)
         ?: return null
     val parsed = stream.use(::parseAndroidVectorXml) ?: return null
     val builder = ImageVector.Builder(
@@ -87,7 +90,10 @@ fun loadMagivantLogoVector(resourceName: String = DEFAULT_LOGO_XML_RESOURCE): Im
 }.getOrNull()
 
 fun loadMagivantWindowIconPainter(resourceName: String = DEFAULT_LOGO_XML_RESOURCE): Painter? = runCatching {
-    val stream = Thread.currentThread().contextClassLoader.getResourceAsStream(resourceName)
+    val classLoader = Thread.currentThread().contextClassLoader
+        ?: ParsedVectorDrawable::class.java.classLoader
+        ?: ClassLoader.getSystemClassLoader()
+    val stream = classLoader.getResourceAsStream(resourceName)
         ?: return null
     val parsed = stream.use(::parseAndroidVectorXml) ?: return null
     val nodePaths = parsed.paths.map { path ->

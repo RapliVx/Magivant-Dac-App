@@ -71,4 +71,38 @@ class DesktopStringResourcesTest {
         val sysEn = DesktopStringLoader.load(AppLanguage.SYSTEM, Locale.forLanguageTag("en-US"))
         assertEquals("Settings", sysEn.get("tab_settings"))
     }
+
+    @Test
+    fun resolvesLinuxDisplayLocaleFromEnvWithProperPrecedence() {
+        val enFallback = Locale.forLanguageTag("en-US")
+
+        assertEquals(
+            "fr",
+            resolveLinuxDisplayLocale(
+                env = mapOf("LANG" to "id_ID.UTF-8", "LC_MESSAGES" to "fr_FR.UTF-8"),
+                fallback = enFallback
+            ).language
+        )
+        assertEquals(
+            "de",
+            resolveLinuxDisplayLocale(
+                env = mapOf("LC_ALL" to "de_DE@euro", "LC_MESSAGES" to "fr_FR.UTF-8", "LANG" to "ja_JP.UTF-8"),
+                fallback = enFallback
+            ).language
+        )
+        assertEquals(
+            "ja",
+            resolveLinuxDisplayLocale(
+                env = mapOf("LANGUAGE" to "ja_JP:en", "LANG" to "C.UTF-8"),
+                fallback = enFallback
+            ).language
+        )
+        assertEquals(
+            "en",
+            resolveLinuxDisplayLocale(
+                env = mapOf("LC_ALL" to "C.UTF-8", "LANG" to "POSIX"),
+                fallback = enFallback
+            ).language
+        )
+    }
 }

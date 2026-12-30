@@ -8,6 +8,9 @@ import java.io.File
 import java.io.FilenameFilter
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
+import javax.swing.JFileChooser
+import javax.swing.SwingUtilities
+import javax.swing.filechooser.FileNameExtensionFilter
 
 internal enum class LinuxDialogBackend {
     KDIALOG,
@@ -217,7 +220,11 @@ object DesktopFilePicker {
                         NativePickResult.Unavailable -> continue
                     }
                 }
-                fallbackAwtDialog(title, save, startDirectory, suggestedName, filters)
+                runCatching {
+                    fallbackAwtDialogOrThrow(title, save, startDirectory, suggestedName, filters)
+                }.getOrElse {
+                    fallbackSwingDialog(title, save, startDirectory, suggestedName, filters)
+                }
             }
         } finally {
             isDialogOpen.set(false)
@@ -254,13 +261,13 @@ object DesktopFilePicker {
         }
     }
 
-    private fun fallbackAwtDialog(
+    private fun fallbackAwtDialogOrThrow(
         title: String,
         save: Boolean,
         startDirectory: File,
         suggestedName: String?,
         filters: List<FileFilterSpec>
-    ): File? = runCatching {
+    ): File? {
         val allowedExts = filters.flatMap { it.extensions }.map { it.lowercase() }.toSet()
         val mode = if (save) AwtFileDialog.SAVE else AwtFileDialog.LOAD
         val dialog = AwtFileDialog(null as Frame?, title, mode).apply {
@@ -275,7 +282,39 @@ object DesktopFilePicker {
             }
         }
         dialog.isVisible = true
-        dialog.file?.let { File(dialog.directory ?: startDirectory.absolutePath, it) }
+        return dialog.file?.let { File(dialog.directory ?: startDirectory.absolutePath, it) }
+    }
+
+    private fun fallbackSwingDialog(
+        title: String,
+        save: Boolean,
+        startDirectory: File,
+        suggestedName: String?,
+        filters: List<FileFilterSpec>
+    ): File? = runCatching {
+        var selected: File? = null
+        SwingUtilities.invokeAndWait {
+            val chooser = JFileChooser(startDirectory).apply {
+                dialogTitle = title
+                isMultiSelectionEnabled = false
+                if (save && !suggestedName.isNullOrBlank()) {
+                    selectedFile = File(startDirectory, suggestedName)
+                }
+                for (filter in filters) {
+                    val exts = filter.extensions.map { it.trim().removePrefix("*.").removePrefix(".").lowercase() }
+                        .filter(String::isNotEmpty)
+                        .toTypedArray()
+                    if (exts.isNotEmpty()) {
+                        addChoosableFileFilter(FileNameExtensionFilter(filter.label, *exts))
+                    }
+                }
+            }
+            val result = if (save) chooser.showSaveDialog(null) else chooser.showOpenDialog(null)
+            if (result == JFileChooser.APPROVE_OPTION) {
+                selected = chooser.selectedFile
+            }
+        }
+        selected
     }.getOrNull()
 
     private fun defaultImageDirectory(): File {

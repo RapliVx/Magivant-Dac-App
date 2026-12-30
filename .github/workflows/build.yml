@@ -109,13 +109,17 @@ jobs:
                       ANDROID="true"
                       LINUX="true"
                       ;;
+                    app/src/main/res/values*)
+                      ANDROID="true"
+                      LINUX="true"
+                      ;;
                     app/*)
                       ANDROID="true"
                       ;;
                     desktopApp/*)
                       LINUX="true"
                       ;;
-                    linux/PKGBUILD|linux/70-magivant-dac.rules|linux/install-udev-rule.sh)
+                    linux/PKGBUILD|linux/70-magivant-dac.rules|linux/install-udev-rule.sh|linux/install-linux.sh|linux/uninstall-linux.sh)
                       LINUX="true"
                       PACKAGE_LINUX="true"
                       ;;
