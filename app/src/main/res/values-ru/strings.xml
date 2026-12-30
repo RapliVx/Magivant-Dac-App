@@ -2,7 +2,7 @@
     <!-- Navigation tabs -->
     <string name="tab_presets">Пресеты</string>
     <string name="tab_settings">Настройки</string>
-    <string name="tab_about">О приложении</string>
+    <string name="tab_about">Инфо</string>
 
     <!-- Top bar & status -->
     <string name="action_refresh_dac">Обновить настройки ЦАП</string>

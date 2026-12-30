@@ -74,6 +74,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rapli.magivant.R
 
@@ -345,7 +346,10 @@ fun MagivantBottomBar(
                         label = {
                             Text(
                                 text = tabLabel,
-                                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium
+                                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         },
                         alwaysShowLabel = false

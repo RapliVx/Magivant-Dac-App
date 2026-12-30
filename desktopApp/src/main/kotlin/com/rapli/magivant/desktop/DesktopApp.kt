@@ -474,7 +474,7 @@ private fun CompactNavigationRail(
 
     Column(
         modifier = Modifier
-            .width(80.dp)
+            .width(88.dp)
             .fillMaxHeight()
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -548,7 +548,11 @@ private fun CompactNavigationRail(
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             color = labelColor,
-                            maxLines = 1
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 4.dp)
                         )
                     }
                 }

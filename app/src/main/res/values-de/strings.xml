@@ -1,6 +1,6 @@
 <resources>
     <!-- Navigation tabs -->
-    <string name="tab_presets">Voreinstellungen</string>
+    <string name="tab_presets">Presets</string>
     <string name="tab_settings">Einstellungen</string>
     <string name="tab_about">Über</string>
 

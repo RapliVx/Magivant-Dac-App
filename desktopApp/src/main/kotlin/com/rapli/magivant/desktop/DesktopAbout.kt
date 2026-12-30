@@ -298,7 +298,11 @@ fun AboutWorkspace(appLogo: ImageVector?) {
                                 onClick = { openExternalUrl(profile.profileUrl, scope) },
                                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
                             ) {
-                                Text(strings.get("about_open_github"))
+                                Text(
+                                    text = strings.get("about_open_github"),
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                                 Spacer(Modifier.width(6.dp))
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.OpenInNew,
