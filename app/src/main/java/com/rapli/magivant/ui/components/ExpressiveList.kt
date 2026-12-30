@@ -70,12 +70,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.rapli.magivant.R
 
 private val largeCorner = 20.dp
 private val smallCorner = 4.dp
@@ -338,7 +340,9 @@ fun ExpressiveDropdownItem(
     val hasItems = items.isNotEmpty()
     val canOpen = enabled && hasItems
     val isExpanded = expanded && canOpen
-    val selectedLabel = items.getOrNull(selectedIndex) ?: if (hasItems) "Choose an option" else "No options available"
+    val selectedLabel = items.getOrNull(selectedIndex) ?: stringResource(
+        if (hasItems) R.string.dropdown_choose_option else R.string.dropdown_no_options
+    )
     val contentColor = if (canOpen) cs.onSurface else cs.onSurface.copy(alpha = 0.38f)
     val supportingColor = if (canOpen) cs.onSurfaceVariant else cs.onSurface.copy(alpha = 0.38f)
     val chevronRotation by animateFloatAsState(
@@ -352,6 +356,7 @@ fun ExpressiveDropdownItem(
         if (!canOpen) expanded = false
     }
 
+    val expandedStateText = stringResource(if (isExpanded) R.string.state_expanded else R.string.state_collapsed)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -360,7 +365,7 @@ fun ExpressiveDropdownItem(
         ExpressiveListItem(
             modifier = Modifier
                 .clickable(enabled = canOpen, role = Role.Button) { expanded = !expanded }
-                .semantics { stateDescription = if (isExpanded) "Expanded" else "Collapsed" },
+                .semantics { stateDescription = expandedStateText },
             leadingContent = icon?.let {
                 { Icon(imageVector = it, contentDescription = null, tint = supportingColor) }
             },

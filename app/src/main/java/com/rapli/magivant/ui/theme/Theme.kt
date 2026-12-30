@@ -156,24 +156,17 @@ fun MAGIVANTDACTheme(
             Configuration(baseConfig).apply { setLocale(targetLocale) }
         }
     }
-    val localizedContext = remember(context, localizedConfig, currentAppSettings.language) {
-        if (currentAppSettings.language == AppLanguage.SYSTEM) {
-            context
-        } else {
-            context.createConfigurationContext(localizedConfig)
-        }
-    }
-    val localizedResources = remember(baseResources, localizedContext, currentAppSettings.language) {
+    val localizedResources = remember(baseResources, context, localizedConfig, currentAppSettings.language) {
         if (currentAppSettings.language == AppLanguage.SYSTEM) {
             baseResources
         } else {
-            localizedContext.resources
+            context.createConfigurationContext(localizedConfig).resources
         }
     }
 
+    // Keep LocalContext as the Activity context so ActivityResultRegistryOwner and BackHandler stay reachable.
     CompositionLocalProvider(
         LocalConfiguration provides localizedConfig,
-        LocalContext provides localizedContext,
         LocalResources provides localizedResources,
         LocalSystemLocales provides systemLocales
     ) {

@@ -97,10 +97,10 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private enum class CropControlTab(val label: String, val icon: ImageVector) {
-    RATIO("Ratio", Icons.Filled.AspectRatio),
-    ROTATE("Rotate", Icons.Filled.Tune),
-    SCALE("Scale", Icons.Filled.ZoomIn)
+private enum class CropControlTab(val labelRes: Int, val icon: ImageVector) {
+    RATIO(R.string.crop_tab_ratio, Icons.Filled.AspectRatio),
+    ROTATE(R.string.crop_tab_rotate, Icons.Filled.Tune),
+    SCALE(R.string.crop_tab_scale, Icons.Filled.ZoomIn)
 }
 
 @Composable
@@ -223,7 +223,7 @@ fun MagivantImageCropDialog(
                             )
                         }
                     ) {
-                        Icon(Icons.Filled.RestartAlt, contentDescription = "Reset crop")
+                        Icon(Icons.Filled.RestartAlt, contentDescription = stringResource(R.string.crop_reset))
                     }
                     Spacer(Modifier.width(4.dp))
                     Button(
@@ -520,7 +520,14 @@ fun MagivantImageCropDialog(
                                                     )
                                                 },
                                                 shape = RoundedCornerShape(12.dp),
-                                                label = { Text(preset.label) }
+                                                label = {
+                                                    val presetLabel = when (preset) {
+                                                        CropAspectPreset.FREE -> stringResource(R.string.crop_aspect_free)
+                                                        CropAspectPreset.ORIGINAL -> stringResource(R.string.crop_aspect_original)
+                                                        else -> preset.label
+                                                    }
+                                                    Text(presetLabel)
+                                                }
                                             )
                                         }
                                     }
@@ -556,7 +563,7 @@ fun MagivantImageCropDialog(
                                                 },
                                                 modifier = Modifier.size(34.dp)
                                             ) {
-                                                Icon(Icons.AutoMirrored.Filled.RotateLeft, contentDescription = "Rotate -90°", modifier = Modifier.size(20.dp))
+                                                Icon(Icons.AutoMirrored.Filled.RotateLeft, contentDescription = stringResource(R.string.crop_rotate_left), modifier = Modifier.size(20.dp))
                                             }
                                             TextButton(
                                                 enabled = !isSaving && abs(cropState.fineRotationDegrees) > 0.05f,
@@ -585,7 +592,7 @@ fun MagivantImageCropDialog(
                                                 },
                                                 modifier = Modifier.size(34.dp)
                                             ) {
-                                                Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = "Rotate +90°", modifier = Modifier.size(20.dp))
+                                                Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = stringResource(R.string.crop_rotate_right), modifier = Modifier.size(20.dp))
                                             }
                                         }
                                     }
@@ -639,7 +646,7 @@ fun MagivantImageCropDialog(
                                                 },
                                                 modifier = Modifier.size(34.dp)
                                             ) {
-                                                Icon(Icons.Filled.Remove, contentDescription = "Zoom out", modifier = Modifier.size(20.dp))
+                                                Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.crop_zoom_out), modifier = Modifier.size(20.dp))
                                             }
                                             IconButton(
                                                 enabled = !isSaving && cropState.zoom < ImageCropMath.MAX_ZOOM - 0.01f,
@@ -653,7 +660,7 @@ fun MagivantImageCropDialog(
                                                 },
                                                 modifier = Modifier.size(34.dp)
                                             ) {
-                                                Icon(Icons.Filled.Add, contentDescription = "Zoom in", modifier = Modifier.size(20.dp))
+                                                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.crop_zoom_in), modifier = Modifier.size(20.dp))
                                             }
                                         }
                                     }
@@ -704,7 +711,7 @@ fun MagivantImageCropDialog(
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    text = tab.label,
+                                    text = stringResource(tab.labelRes),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                     color = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant

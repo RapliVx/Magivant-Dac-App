@@ -126,22 +126,6 @@ import com.rapli.magivant.usb.Cs43198Spec
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private val cs43198FilterTitles = listOf(
-    "Fast Roll-Off, Low Latency",
-    "Fast Roll-Off, Phase Compensated",
-    "Slow Roll-Off, Low Latency",
-    "Slow Roll-Off, Phase Compensated",
-    "Non-Oversampling (NOS)"
-)
-
-private val cs43198FilterDescriptions = listOf(
-    "Minimum phase, sharp stopband attenuation, no pre-ringing",
-    "Linear phase, sharp stopband attenuation, symmetric impulse",
-    "Minimum phase, gradual stopband roll-off, low group delay",
-    "Linear phase, gradual stopband roll-off, symmetric impulse",
-    "Emulates non-oversampling response with minimal digital filtering"
-)
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MagivantScreen(
@@ -249,7 +233,7 @@ fun MagivantScreen(
 
     ExpressiveLoadingDialog(
         visible = state.isSyncing,
-        message = state.syncMessage.ifEmpty { "Syncing..." }
+        message = state.syncMessage.ifEmpty { stringResource(R.string.status_syncing) }
     )
 
     if (showNewPresetDialog) {
@@ -311,9 +295,9 @@ fun MagivantScreen(
                         )
                         Text(
                             text = if (state.isConnected) {
-                                "CS43198 • FW v${state.firmwareVersion.ifEmpty { "Unknown" }} • ${state.sampleRateText}"
+                                "CS43198 • FW v${state.firmwareVersion.ifEmpty { stringResource(R.string.status_unknown) }} • ${state.sampleRateText}"
                             } else {
-                                "USB Disconnected (2FC6:F13B)"
+                                stringResource(R.string.android_usb_disconnected_subtitle)
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (state.isConnected) {
@@ -329,7 +313,7 @@ fun MagivantScreen(
                         IconButton(onClick = { viewModel.manualResync() }) {
                             Icon(
                                 imageVector = Icons.Filled.Refresh,
-                                contentDescription = "Refresh Status"
+                                contentDescription = stringResource(R.string.action_refresh_status)
                             )
                         }
                     } else {
@@ -345,7 +329,7 @@ fun MagivantScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Scan USB",
+                                text = stringResource(R.string.action_scan_usb),
                                 style = MaterialTheme.typography.labelMedium
                             )
                         }
@@ -598,7 +582,7 @@ private fun ErrorStatusBanner(
         ) {
             Icon(
                 imageVector = Icons.Filled.ErrorOutline,
-                contentDescription = "Error",
+                contentDescription = stringResource(R.string.error_icon_desc),
                 tint = MaterialTheme.colorScheme.onErrorContainer
             )
             Text(
@@ -609,14 +593,14 @@ private fun ErrorStatusBanner(
             )
             TextButton(onClick = onRetry) {
                 Text(
-                    text = if (isConnected) "Retry" else "Scan",
+                    text = stringResource(if (isConnected) R.string.action_retry else R.string.action_scan),
                     color = MaterialTheme.colorScheme.onErrorContainer,
                     fontWeight = FontWeight.Bold
                 )
             }
             TextButton(onClick = onDismiss) {
                 Text(
-                    text = "Dismiss",
+                    text = stringResource(R.string.action_dismiss),
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )
             }
@@ -689,18 +673,30 @@ private fun MagivantHomeScreen(
             onQuickSavePreset = onQuickSavePreset
         )
 
+        val filterTitles = listOf(
+            stringResource(R.string.filter_title_fast_low_lat),
+            stringResource(R.string.filter_title_fast_phase),
+            stringResource(R.string.filter_title_slow_low_lat),
+            stringResource(R.string.filter_title_slow_phase),
+            stringResource(R.string.filter_title_nos)
+        )
+        val filterDescriptions = listOf(
+            stringResource(R.string.filter_desc_fast_low_lat),
+            stringResource(R.string.filter_desc_fast_phase),
+            stringResource(R.string.filter_desc_slow_low_lat),
+            stringResource(R.string.filter_desc_slow_phase),
+            stringResource(R.string.filter_desc_nos)
+        )
         ExpressiveList(
-            title = "Hardware Settings",
+            title = stringResource(R.string.section_hardware_settings),
             content = listOf(
                 {
                     ExpressiveSwitchItem(
                         icon = Icons.Filled.Bolt,
-                        title = "High Gain (2.0 Vrms)",
-                        summary = if (uiState.isHighGain) {
-                            "2.0 Vrms (0 dB) output level"
-                        } else {
-                            "1.0 Vrms (-6 dB) output level"
-                        },
+                        title = stringResource(R.string.gain_high_title),
+                        summary = stringResource(
+                            if (uiState.isHighGain) R.string.gain_high_summary else R.string.gain_low_summary
+                        ),
                         checked = uiState.isHighGain,
                         enabled = uiState.isConnected && uiState.hasDeviceState,
                         onCheckedChange = onGainChanged
@@ -709,10 +705,10 @@ private fun MagivantHomeScreen(
                 {
                     ExpressiveDropdownItem(
                         icon = Icons.Filled.GraphicEq,
-                        title = "Digital Filter",
-                        summary = cs43198FilterDescriptions.getOrElse(uiState.digitalFilterPos) { "" },
-                        items = cs43198FilterTitles,
-                        itemDescriptions = cs43198FilterDescriptions,
+                        title = stringResource(R.string.setting_digital_filter),
+                        summary = filterDescriptions.getOrElse(uiState.digitalFilterPos) { "" },
+                        items = filterTitles,
+                        itemDescriptions = filterDescriptions,
                         enabled = uiState.isConnected && uiState.hasDeviceState,
                         selectedIndex = uiState.digitalFilterPos,
                         onItemSelected = onFilterChanged
@@ -743,8 +739,8 @@ private fun MagivantHomeScreen(
                 {
                     ExpressiveSwitchItem(
                         icon = Icons.Filled.DoNotDisturbOn,
-                        title = "Auto Do Not Disturb",
-                        summary = "Mute system notifications while the DAC is connected",
+                        title = stringResource(R.string.setting_auto_dnd_title),
+                        summary = stringResource(R.string.setting_auto_dnd_summary),
                         checked = uiState.isDndEnabled,
                         enabled = true,
                         onCheckedChange = onDndChanged
@@ -854,21 +850,21 @@ private fun MagivantStatusBanner(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = if (uiState.isConnected) "Connected" else "Disconnected",
+                                    text = stringResource(if (uiState.isConnected) R.string.status_connected else R.string.status_disconnected),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = statusContentColor
                                 )
                             }
                             Text(
-                                text = if (uiState.isConnected) uiState.sampleRateText else "Tap to scan USB",
+                                text = if (uiState.isConnected) uiState.sampleRateText else stringResource(R.string.action_tap_scan_usb),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Medium,
                                 color = statusContentColor.copy(alpha = 0.9f)
                             )
                             Text(
                                 text = if (uiState.isConnected) {
-                                    "FW v${uiState.firmwareVersion.ifEmpty { "Unknown" }} • ${uiState.bridgeModeText}"
+                                    "FW v${uiState.firmwareVersion.ifEmpty { stringResource(R.string.status_unknown) }} • ${uiState.bridgeModeText}"
                                 } else {
                                     "Comtrue 2FC6:F13B"
                                 },
@@ -911,16 +907,16 @@ private fun MagivantStatusBanner(
                                 color = cs.onSurface
                             )
                             Text(
-                                text = "Output: ${Cs43198Spec.formatVrms(uiState.rawVolumeReg, uiState.isHighGain)}",
+                                text = stringResource(R.string.status_output_format, Cs43198Spec.formatVrms(uiState.rawVolumeReg, uiState.isHighGain)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = cs.primary,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
                                 text = if (uiState.activePresetName.isNotEmpty()) {
-                                    "Profile: ${uiState.activePresetName}"
+                                    stringResource(R.string.status_profile_format, uiState.activePresetName)
                                 } else {
-                                    if (uiState.isHighGain) "High Gain (2Vrms)" else "Low Gain (1Vrms)"
+                                    stringResource(if (uiState.isHighGain) R.string.gain_high_compact else R.string.gain_low_compact)
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = cs.outline,
@@ -1003,7 +999,7 @@ private fun MagivantStatusBanner(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = if (uiState.isConnected) "Connected" else "Disconnected",
+                                    text = stringResource(if (uiState.isConnected) R.string.status_connected else R.string.status_disconnected),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = statusContentColor,
@@ -1012,7 +1008,7 @@ private fun MagivantStatusBanner(
                             }
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = if (uiState.isConnected) uiState.sampleRateText else "Tap to scan USB",
+                                text = if (uiState.isConnected) uiState.sampleRateText else stringResource(R.string.action_tap_scan_usb),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = statusContentColor.copy(alpha = 0.9f),
@@ -1021,7 +1017,7 @@ private fun MagivantStatusBanner(
                             )
                             Text(
                                 text = if (uiState.isConnected) {
-                                    "FW v${uiState.firmwareVersion.ifEmpty { "Unknown" }}"
+                                    "FW v${uiState.firmwareVersion.ifEmpty { stringResource(R.string.status_unknown) }}"
                                 } else {
                                     "VID 2FC6 : PID F13B"
                                 },
@@ -1076,7 +1072,7 @@ private fun MagivantStatusBanner(
                                 maxLines = 1
                             )
                             Text(
-                                text = if (uiState.isHighGain) "High Gain (2Vrms)" else "Low Gain (1Vrms)",
+                                text = stringResource(if (uiState.isHighGain) R.string.gain_high_compact else R.string.gain_low_compact),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = cs.outline,
                                 maxLines = 1
@@ -1113,19 +1109,19 @@ private fun DisconnectedQuickCard(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "DAC Disconnected",
+                    text = stringResource(R.string.dac_disconnected_card_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = cs.onSurface
                 )
                 Text(
-                    text = "Connect the Magivant USB DAC and tap Scan USB.",
+                    text = stringResource(R.string.dac_disconnected_card_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.outline
                 )
             }
             Button(onClick = onScanUsb) {
-                Text("Scan USB")
+                Text(stringResource(R.string.action_scan_usb))
             }
         }
     }
@@ -1145,7 +1141,7 @@ internal fun VolumeAndBalanceCard(
     val regHex = String.format(Locale.US, "0x%02X", uiState.rawVolumeReg and 0xFF)
 
     ExpressiveList(
-        title = "Volume & Channel Balance",
+        title = stringResource(R.string.section_volume_balance),
         content = listOf(
             {
                 Column(
@@ -1167,12 +1163,12 @@ internal fun VolumeAndBalanceCard(
                         ) {
                             Icon(
                                 imageVector = if (uiState.rawVolumeReg == 0xFF) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                                contentDescription = "Volume",
+                                contentDescription = stringResource(R.string.info_volume),
                                 tint = cs.primary
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Volume (${uiState.volumeIndex} / ${uiState.maxVolumeIndex})",
+                                    text = stringResource(R.string.volume_title_format, uiState.volumeIndex, uiState.maxVolumeIndex),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = cs.onSurface
@@ -1186,7 +1182,7 @@ internal fun VolumeAndBalanceCard(
                         }
 
                         TextButton(onClick = onQuickSavePreset, enabled = uiState.hasDeviceState) {
-                            Text("Save Preset", maxLines = 1, softWrap = false)
+                            Text(stringResource(R.string.action_save_preset), maxLines = 1, softWrap = false)
                         }
                     }
 
@@ -1214,7 +1210,7 @@ internal fun VolumeAndBalanceCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Remove,
-                                contentDescription = "Attenuate 0.5 dB",
+                                contentDescription = stringResource(R.string.action_attenuate_half_db),
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
@@ -1226,7 +1222,7 @@ internal fun VolumeAndBalanceCard(
                             enabled = muteButtonEnabled,
                             modifier = Modifier.weight(0.9f)
                         ) {
-                            Text("Mute")
+                            Text(stringResource(R.string.action_mute))
                         }
 
                         OutlinedButton(
@@ -1236,7 +1232,7 @@ internal fun VolumeAndBalanceCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Add,
-                                contentDescription = "Boost 0.5 dB",
+                                contentDescription = stringResource(R.string.action_boost_half_db),
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
@@ -1259,7 +1255,7 @@ internal fun VolumeAndBalanceCard(
                     ) {
                         Column {
                             Text(
-                                text = "L / R Channel Trim",
+                                text = stringResource(R.string.channel_trim_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = cs.onSurface
@@ -1276,7 +1272,7 @@ internal fun VolumeAndBalanceCard(
                                 onClick = { onBalanceChanged(0) },
                                 enabled = uiState.isConnected && uiState.hasDeviceState
                             ) {
-                                Text("Center (0 dB)")
+                                Text(stringResource(R.string.action_center_zero_db))
                             }
                         }
                     }
@@ -1302,7 +1298,7 @@ internal fun VolumeAndBalanceCard(
                             enabled = leftEnabled,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Left Bias")
+                            Text(stringResource(R.string.action_left_bias))
                         }
                         FilledTonalButton(
                             onClick = { onBalanceChanged(0) },
@@ -1316,7 +1312,7 @@ internal fun VolumeAndBalanceCard(
                             enabled = rightEnabled,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Right Bias")
+                            Text(stringResource(R.string.action_right_bias))
                         }
                     }
                 }

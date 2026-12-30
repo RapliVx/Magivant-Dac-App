@@ -51,20 +51,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.rapli.magivant.R
 import com.rapli.magivant.ui.DacPreset
 import com.rapli.magivant.ui.DacUiState
 import com.rapli.magivant.usb.Cs43198Spec
 
-private val filterShortLabels = listOf(
-    "Fast Low-Lat",
-    "Fast Phase-Comp",
-    "Slow Low-Lat",
-    "Slow Phase-Comp",
-    "NOS (Non-Oversampling)"
+@Composable
+private fun localizedFilterShortLabels(): List<String> = listOf(
+    stringResource(R.string.filter_fast_low_latency),
+    stringResource(R.string.filter_fast_phase_comp),
+    stringResource(R.string.filter_slow_low_latency),
+    stringResource(R.string.filter_slow_phase_comp),
+    stringResource(R.string.filter_nos)
 )
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -157,20 +160,23 @@ fun MagivantPresetScreen(
                 contentPadding = PaddingValues(bottom = bottomInnerPadding + 24.dp),
                 header = {
                     Text(
-                        text = "Saved Presets (${presetList.size})",
+                        text = stringResource(R.string.presets_saved_header, presetList.size),
                         style = MaterialTheme.typography.titleSmall,
                         color = cs.primary,
                         modifier = Modifier.padding(start = 8.dp, bottom = 4.dp)
                     )
                 }
             ) { _, preset ->
+                val filterShortLabels = localizedFilterShortLabels()
                 val isSelected = selectedItems.contains(preset)
                 val isActive = uiState.activePresetName == preset.name
                 val isStartup = uiState.startupPresetName == preset.name
                 val regByte = preset.volumeRegister
                 val dbText = Cs43198Spec.formatDbFs(regByte)
-                val gainText = if (preset.isHighGain) "High Gain (2Vrms)" else "Low Gain (1Vrms)"
-                val filterText = filterShortLabels.getOrElse(preset.digitalFilterPos) { "Filter ${preset.digitalFilterPos}" }
+                val gainText = stringResource(if (preset.isHighGain) R.string.gain_high_compact else R.string.gain_low_compact)
+                val filterText = filterShortLabels.getOrElse(preset.digitalFilterPos) {
+                    "${stringResource(R.string.info_filter)} ${preset.digitalFilterPos}"
+                }
 
                 ExpressiveListItem(
                     onClick = {
@@ -210,7 +216,7 @@ fun MagivantPresetScreen(
                                     color = cs.secondaryContainer
                                 ) {
                                     Text(
-                                        text = "Auto-Start",
+                                        text = stringResource(R.string.preset_auto_start_badge),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = cs.onSecondaryContainer,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -227,7 +233,7 @@ fun MagivantPresetScreen(
                                 color = cs.onSurfaceVariant
                             )
                             Text(
-                                text = "$filterText • Balance ${Cs43198Spec.formatBalanceDb(preset.balanceBaseValue)}",
+                                text = "$filterText • ${stringResource(R.string.info_balance)} ${Cs43198Spec.formatBalanceDb(preset.balanceBaseValue)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = cs.onSurfaceVariant
                             )
@@ -252,7 +258,7 @@ fun MagivantPresetScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.FileUpload,
-                                        contentDescription = "Export ${preset.name}",
+                                        contentDescription = stringResource(R.string.action_export_preset, preset.name),
                                         tint = cs.onSurfaceVariant
                                     )
                                 }
@@ -262,7 +268,7 @@ fun MagivantPresetScreen(
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                 ) {
                                     Text(
-                                        text = if (isActive) "Active" else "Apply",
+                                        text = stringResource(if (isActive) R.string.preset_active_button else R.string.action_apply),
                                         style = MaterialTheme.typography.labelMedium
                                     )
                                 }
@@ -316,13 +322,13 @@ private fun PresetActionHeader(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "$selectionCount Selected",
+                            text = stringResource(R.string.presets_selected_count, selectionCount),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = cs.onSurface
                         )
                         TextButton(onClick = onClearSelection) {
-                            Text("Cancel")
+                            Text(stringResource(R.string.action_cancel))
                         }
                     }
                     Row(
@@ -339,7 +345,7 @@ private fun PresetActionHeader(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Delete")
+                            Text(stringResource(R.string.action_delete))
                         }
                         if (selectionCount == 1) {
                             OutlinedButton(
@@ -352,21 +358,22 @@ private fun PresetActionHeader(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Export JSON")
+                                Text(stringResource(R.string.action_export_json))
                             }
                         }
                     }
                 } else {
+                    val filterShortLabels = localizedFilterShortLabels()
                     val currentDb = Cs43198Spec.formatDbFs(uiState.rawVolumeReg)
-                    val currentGain = if (uiState.isHighGain) "High Gain (2Vrms)" else "Low Gain (1Vrms)"
+                    val currentGain = stringResource(if (uiState.isHighGain) R.string.gain_high_compact else R.string.gain_low_compact)
                     Text(
-                        text = "Current Settings",
+                        text = stringResource(R.string.preset_current_settings),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = cs.onSurface
                     )
                     Text(
-                        text = "Vol ${uiState.volumeIndex}/60 ($currentDb) • $currentGain • ${filterShortLabels.getOrElse(uiState.digitalFilterPos) { "Filter 0" }}",
+                        text = "Vol ${uiState.volumeIndex}/60 ($currentDb) • $currentGain • ${filterShortLabels.getOrElse(uiState.digitalFilterPos) { "${stringResource(R.string.info_filter)} 0" }}",
                         style = MaterialTheme.typography.bodySmall,
                         color = cs.onSurfaceVariant
                     )
@@ -385,7 +392,7 @@ private fun PresetActionHeader(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Save Preset", maxLines = 1, softWrap = false)
+                            Text(stringResource(R.string.action_save_preset), maxLines = 1, softWrap = false)
                         }
                         FilledTonalButton(
                             onClick = onImportClicked
@@ -396,13 +403,13 @@ private fun PresetActionHeader(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Import")
+                            Text(stringResource(R.string.action_import))
                         }
                         OutlinedButton(
                             onClick = onExportCurrentClicked,
                             enabled = uiState.hasDeviceState
                         ) {
-                            Text("Export")
+                            Text(stringResource(R.string.action_export))
                         }
                     }
                 }
@@ -436,13 +443,13 @@ private fun EmptyPresetStateCard(
                 modifier = Modifier.size(44.dp)
             )
             Text(
-                text = "No Saved Presets",
+                text = stringResource(R.string.presets_empty_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = cs.onSurface
             )
             Text(
-                text = "Save your current volume, balance, gain, and filter settings, or import a JSON file.",
+                text = stringResource(R.string.presets_android_empty_desc),
                 style = MaterialTheme.typography.bodyMedium,
                 color = cs.outline
             )
@@ -450,10 +457,10 @@ private fun EmptyPresetStateCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Button(onClick = onNewClicked, enabled = canSave) {
-                    Text("Save Current State")
+                    Text(stringResource(R.string.action_save_current_state))
                 }
                 OutlinedButton(onClick = onImportClicked) {
-                    Text("Import JSON")
+                    Text(stringResource(R.string.action_import_json))
                 }
             }
         }
@@ -473,13 +480,13 @@ fun NewPresetInputDialog(
         containerColor = cs.surfaceContainerHigh,
         titleContentColor = cs.onSurface,
         textContentColor = cs.onSurfaceVariant,
-        title = { Text("Save Preset") },
+        title = { Text(stringResource(R.string.action_save_preset)) },
         text = {
             OutlinedTextField(
                 value = presetName,
                 onValueChange = { presetName = it.take(80) },
-                label = { Text("Preset Name") },
-                placeholder = { Text("e.g. IEM Low Gain") },
+                label = { Text(stringResource(R.string.preset_name_label)) },
+                placeholder = { Text(stringResource(R.string.preset_name_placeholder_example)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -491,12 +498,12 @@ fun NewPresetInputDialog(
                 },
                 enabled = presetName.isNotBlank()
             ) {
-                Text("Save")
+                Text(stringResource(R.string.action_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )

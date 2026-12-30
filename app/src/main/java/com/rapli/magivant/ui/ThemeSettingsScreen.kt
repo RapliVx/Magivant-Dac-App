@@ -205,9 +205,9 @@ fun MagivantSettingsScreen(
     }
 
     val themeOptions = listOf(
-        ColorMode.SYSTEM to "System",
-        ColorMode.LIGHT to "Light",
-        ColorMode.DARK to "Dark",
+        ColorMode.SYSTEM to stringResource(R.string.mode_system),
+        ColorMode.LIGHT to stringResource(R.string.mode_light),
+        ColorMode.DARK to stringResource(R.string.mode_dark),
         ColorMode.DARKAMOLED to stringResource(R.string.mode_amoled)
     )
 
@@ -230,7 +230,7 @@ fun MagivantSettingsScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Color Palette",
+            text = stringResource(R.string.settings_color_palette),
             style = MaterialTheme.typography.titleSmall,
             color = cs.primary,
             modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
@@ -267,7 +267,7 @@ fun MagivantSettingsScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         ExpressiveList(
-            title = "Theme Mode",
+            title = stringResource(R.string.settings_theme_mode),
             content = listOf {
                 Row(
                     modifier = Modifier
@@ -308,17 +308,16 @@ fun MagivantSettingsScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         ExpressiveList(
-            title = "Layout & Navigation",
+            title = stringResource(R.string.settings_layout_navigation),
             content = buildList {
                 add {
                     ExpressiveSwitchItem(
                         icon = Icons.Filled.Image,
-                        title = "Custom Header Image",
-                        summary = if (appSettings.customHeaderUri != null) {
-                            "Custom image or GIF active"
-                        } else {
-                            "Default header image"
-                        },
+                        title = stringResource(R.string.setting_custom_header_title),
+                        summary = stringResource(
+                            if (appSettings.customHeaderUri != null) R.string.setting_custom_header_active
+                            else R.string.setting_custom_header_default
+                        ),
                         checked = appSettings.customHeaderUri != null,
                         enabled = !isSavingHeader,
                         onCheckedChange = { checked ->
@@ -349,10 +348,10 @@ fun MagivantSettingsScreen(
                             onClick = {
                                 if (!isSavingHeader) imagePickerLauncher.launch("image/*")
                             },
-                            headlineContent = { Text("Select Image or GIF", color = cs.onSurface) },
-                            supportingContent = { Text("Free or preset crop, animated GIF/WebP", color = cs.onSurfaceVariant) },
+                            headlineContent = { Text(stringResource(R.string.setting_select_image_gif_title), color = cs.onSurface) },
+                            supportingContent = { Text(stringResource(R.string.setting_select_image_gif_summary), color = cs.onSurfaceVariant) },
                             leadingContent = {
-                                Icon(Icons.Filled.Image, contentDescription = "Select Banner", tint = cs.primary)
+                                Icon(Icons.Filled.Image, contentDescription = stringResource(R.string.picker_select_banner), tint = cs.primary)
                             }
                         )
                     }
@@ -361,12 +360,11 @@ fun MagivantSettingsScreen(
                 add {
                     ExpressiveSwitchItem(
                         icon = Icons.Filled.ViewAgenda,
-                        title = "Classic Banner Layout",
-                        summary = if (appSettings.isClassicBanner) {
-                            "Full-width header above status cards"
-                        } else {
-                            "Split header beside status cards"
-                        },
+                        title = stringResource(R.string.setting_classic_banner_title),
+                        summary = stringResource(
+                            if (appSettings.isClassicBanner) R.string.setting_classic_banner_on
+                            else R.string.setting_classic_banner_off
+                        ),
                         checked = appSettings.isClassicBanner,
                         onCheckedChange = onUpdateClassicBanner
                     )
@@ -375,8 +373,8 @@ fun MagivantSettingsScreen(
                 add {
                     ExpressiveSwitchItem(
                         icon = Icons.Filled.ViewCarousel,
-                        title = "Floating Navigation Bar",
-                        summary = "Show compact bottom bar",
+                        title = stringResource(R.string.setting_floating_nav_title),
+                        summary = stringResource(R.string.setting_floating_nav_summary),
                         checked = appSettings.isFloatingNavbar,
                         onCheckedChange = onUpdateFloatingNavbar
                     )
@@ -386,8 +384,8 @@ fun MagivantSettingsScreen(
                     add {
                         ExpressiveSwitchItem(
                             icon = Icons.Filled.Swipe,
-                            title = "Swipe to Switch Tabs",
-                            summary = "Drag across the floating bar to switch tabs",
+                            title = stringResource(R.string.setting_swipe_tabs_title),
+                            summary = stringResource(R.string.setting_swipe_tabs_summary),
                             checked = appSettings.isFloatingNavbarGesture,
                             onCheckedChange = onUpdateFloatingGesture
                         )
@@ -400,7 +398,7 @@ fun MagivantSettingsScreen(
 
         val maxLimitReg = volumeTable.getOrElse(uiState.maxVolumeIndex) { 0x00 }
         val maxLimitDb = Cs43198Spec.formatDbFs(maxLimitReg)
-        val startupChoices = listOf("Keep Hardware State") + presets.map { it.name }
+        val startupChoices = listOf(stringResource(R.string.startup_keep_hardware)) + presets.map { it.name }
         val currentStartupIdx = if (uiState.startupPresetName.isEmpty()) {
             0
         } else {
@@ -408,15 +406,15 @@ fun MagivantSettingsScreen(
         }
 
         ExpressiveList(
-            title = "Volume Limit & Startup",
+            title = stringResource(R.string.settings_volume_startup_section),
             content = listOf(
                 {
                     ExpressiveListItem(
-                        headlineContent = { Text("Max Volume Limit", color = cs.onSurface) },
+                        headlineContent = { Text(stringResource(R.string.settings_max_volume_limit), color = cs.onSurface) },
                         supportingContent = {
                             Column {
                                 Text(
-                                    text = "Limit: ${uiState.maxVolumeIndex}/60 ($maxLimitDb)",
+                                    text = stringResource(R.string.setting_volume_limit_format, uiState.maxVolumeIndex, maxLimitDb),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = cs.onSurfaceVariant
                                 )
@@ -429,15 +427,15 @@ fun MagivantSettingsScreen(
                             }
                         },
                         leadingContent = {
-                            Icon(Icons.Filled.Hearing, contentDescription = "Volume Limit", tint = cs.primary)
+                            Icon(Icons.Filled.Hearing, contentDescription = stringResource(R.string.settings_max_volume_limit), tint = cs.primary)
                         }
                     )
                 },
                 {
                     ExpressiveDropdownItem(
                         icon = Icons.Filled.PlayCircleOutline,
-                        title = "Startup Preset",
-                        summary = "Apply a preset when the DAC connects",
+                        title = stringResource(R.string.info_startup_preset),
+                        summary = stringResource(R.string.setting_startup_preset_summary),
                         items = startupChoices,
                         selectedIndex = currentStartupIdx,
                         onItemSelected = { index ->
@@ -510,7 +508,7 @@ internal fun InterfaceScaleItem(
     var tempDpiScale by remember(dpiScale) { mutableFloatStateOf(dpiScale) }
 
     ExpressiveListItem(
-        headlineContent = { Text("UI Scale", color = cs.onSurface) },
+        headlineContent = { Text(stringResource(R.string.setting_ui_scale), color = cs.onSurface) },
         supportingContent = {
             Column {
                 Text("${(tempDpiScale * 100).roundToInt()}%", color = cs.onSurfaceVariant)
@@ -528,7 +526,7 @@ internal fun InterfaceScaleItem(
             }
         },
         leadingContent = {
-            Icon(Icons.Filled.FormatSize, contentDescription = "UI Scale", tint = cs.primary)
+            Icon(Icons.Filled.FormatSize, contentDescription = stringResource(R.string.setting_ui_scale), tint = cs.primary)
         }
     )
 }
@@ -818,7 +816,7 @@ internal fun ThemePreviewNavigation(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = destination.iconSelected,
-                                    contentDescription = destination.label,
+                                    contentDescription = stringResource(destination.labelRes),
                                     tint = colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(iconSize)
                                 )
@@ -827,7 +825,7 @@ internal fun ThemePreviewNavigation(
                     } else {
                         Icon(
                             imageVector = destination.iconNotSelected,
-                            contentDescription = destination.label,
+                            contentDescription = stringResource(destination.labelRes),
                             tint = colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                             modifier = Modifier.size(iconSize)
                         )
