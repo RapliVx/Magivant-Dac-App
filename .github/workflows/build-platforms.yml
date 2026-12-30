@@ -262,14 +262,8 @@ jobs:
 
           ARTIFACT_DIR="$RUNNER_TEMP/magivant-linux-artifacts"
           APP_IMAGE="desktopApp/build/compose/binaries/main/app/magivant-dac"
-          BUNDLE_DIR="$RUNNER_TEMP/magivant-linux-bundle"
-          rm -rf "$BUNDLE_DIR"
-          mkdir -p "$ARTIFACT_DIR" "$BUNDLE_DIR"
-          cp -a "$APP_IMAGE" "$BUNDLE_DIR/magivant-dac"
-          cp linux/install-linux.sh linux/uninstall-linux.sh linux/install-udev-rule.sh linux/70-magivant-dac.rules linux/README.md "$BUNDLE_DIR/"
-          cp desktopApp/src/main/resources/magivant-dac.svg "$BUNDLE_DIR/"
-          chmod 755 "$BUNDLE_DIR/install-linux.sh" "$BUNDLE_DIR/uninstall-linux.sh" "$BUNDLE_DIR/install-udev-rule.sh"
-          tar -C "$BUNDLE_DIR" -czf "$ARTIFACT_DIR/Magivant-DAC-Linux-$LINUX_ARCH-$VERSION.tar.gz" .
+          mkdir -p "$ARTIFACT_DIR"
+          tar -C "$(dirname "$APP_IMAGE")" -czf "$ARTIFACT_DIR/Magivant-DAC-Linux-$LINUX_ARCH-$VERSION.tar.gz" magivant-dac
           tar -C linux -czf "$ARTIFACT_DIR/Magivant-DAC-Linux-$LINUX_ARCH-USB-access.tar.gz" README.md 70-magivant-dac.rules install-udev-rule.sh
 
           if [[ "$PACKAGE_LINUX" == "true" ]]; then

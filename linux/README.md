@@ -30,24 +30,6 @@ To launch the built image directly:
 
 This portable image is the common distribution option for Linux systems that do not use the DEB, RPM, or Arch packages below. Its native runtime must still be compatible with the target system's architecture, C library, and graphical desktop libraries; it is not guaranteed to run on every Linux distribution, including systems using musl instead of glibc.
 
-## Universal Linux install script
-
-For any glibc-based Linux distribution, use the portable installer after extracting the release tarball or building `:desktopApp:createDistributable`:
-
-```bash
-sh install-linux.sh --user --udev
-```
-
-Use `--system` to install under `/opt/magivant-dac` and `/usr/local/bin` (supports root, `sudo`, `doas`, or `pkexec`). To remove the installation:
-
-```bash
-sh uninstall-linux.sh --user
-# or
-sh uninstall-linux.sh --system
-```
-
-The installer sets up the launcher, `.desktop` entry (`StartupWMClass=magivant-dac`), and hicolor SVG/PNG icons, and refreshes desktop/icon caches when available.
-
 ## Install the DAC USB permission rule
 
 The app recognizes Magivant DAC IDs `2FC6:F13A` and `2FC6:F13B`. Linux requires a udev permission rule before a regular desktop user can access the USB control interface. On a system with `sudo` and `udevadm`, run:

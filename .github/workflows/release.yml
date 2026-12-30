@@ -122,12 +122,12 @@ jobs:
             Automated build for **${{ steps.meta.outputs.name }}**.
 
             **Linux downloads (`x86_64` & `aarch64`):**
-            - Direct runnable binary: `.AppImage` (`chmod +x` and run directly)
+            - Direct binary: `.AppImage` (`chmod +x` and run directly)
+            - Portable binary archive: `.tar.gz` (extract and run `./magivant-dac/bin/magivant-dac`)
             - Debian / Ubuntu / Mint: `.deb`
             - Fedora / RHEL / openSUSE: `.rpm`
             - Arch Linux / Manjaro / EndeavourOS: `.pkg.tar.zst`
-            - Portable archive + universal installer (`install-linux.sh`): `.tar.gz`
-            - USB permission helper (`70-magivant-dac.rules` + `install-udev-rule.sh`): `*-USB-access.tar.gz`
+            - USB permission helper: `*-USB-access.tar.gz`
 
             Install the udev rule and reconnect the DAC before using hardware controls.
 
