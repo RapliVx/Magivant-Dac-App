@@ -204,12 +204,34 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' && github.event_name != 'release' }}
 
-      - name: Install Linux packaging tools
-        if: ${{ inputs.release || inputs.package-linux }}
+      - name: Install Linux runtime and packaging dependencies
+        env:
+          PACKAGE_LINUX: ${{ inputs.release || inputs.package-linux }}
         run: |
           set -euo pipefail
+          PACKAGES=(
+            libgl1
+            libegl1
+            libx11-6
+            libxext6
+            libxrender1
+            libxtst6
+            libxi6
+            libfontconfig1
+          )
+          if [[ "$PACKAGE_LINUX" == "true" ]]; then
+            PACKAGES+=(
+              fakeroot
+              dpkg-dev
+              rpm
+              libarchive-tools
+              zstd
+              desktop-file-utils
+              file
+            )
+          fi
           sudo apt-get update
-          sudo apt-get install --yes fakeroot dpkg-dev rpm libarchive-tools zstd desktop-file-utils file
+          sudo apt-get install --yes --no-install-recommends "${PACKAGES[@]}"
 
       - name: Download appimagetool
         if: ${{ inputs.release || inputs.package-linux }}
