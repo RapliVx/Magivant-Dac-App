@@ -49,9 +49,9 @@ enum class AppLanguage(
             }
         }
 
-        fun resolve(language: AppLanguage, systemLocale: Locale = Locale.getDefault()): AppLanguage {
-            if (language != SYSTEM) return language
-            return when (systemLocale.language.lowercase(Locale.ROOT)) {
+        fun resolveExact(locale: Locale): AppLanguage? =
+            when (locale.language.lowercase(Locale.ROOT)) {
+                "en" -> ENGLISH
                 "id", "in" -> INDONESIAN
                 "ja" -> JAPANESE
                 "zh" -> CHINESE_SIMPLIFIED
@@ -61,8 +61,15 @@ enum class AppLanguage(
                 "de" -> GERMAN
                 "pt" -> PORTUGUESE
                 "ru" -> RUSSIAN
-                else -> ENGLISH
+                else -> null
             }
+
+        fun resolve(language: AppLanguage, systemLocales: List<Locale>): AppLanguage {
+            if (language != SYSTEM) return language
+            return systemLocales.firstNotNullOfOrNull(::resolveExact) ?: ENGLISH
         }
+
+        fun resolve(language: AppLanguage, systemLocale: Locale = Locale.getDefault()): AppLanguage =
+            resolve(language, listOf(systemLocale))
     }
 }

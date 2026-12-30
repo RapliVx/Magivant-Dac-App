@@ -4,6 +4,60 @@
     <string name="tab_settings">Настройки</string>
     <string name="tab_about">О приложении</string>
 
+    <!-- Top bar & status -->
+    <string name="action_refresh_dac">Обновить настройки ЦАП</string>
+    <string name="action_disconnect">Отключить</string>
+    <string name="action_scan_connect">Найти и подключить</string>
+    <string name="status_scanning">Поиск…</string>
+    <string name="status_syncing">Синхронизация…</string>
+    <string name="status_disconnected">Отключено</string>
+    <string name="status_unknown">Неизвестно</string>
+    <string name="status_updating">Обновление…</string>
+    <string name="action_switch_light">Переключить на светлую тему</string>
+    <string name="action_switch_dark">Переключить на тёмную тему</string>
+
+    <!-- DAC workspace & disconnected state -->
+    <string name="dac_controls_title">Управление ЦАП</string>
+    <string name="dac_controls_subtitle">Аппаратная громкость, баланс каналов и цифровая обработка.</string>
+    <string name="dac_searching_title">Поиск Magivant DAC…</string>
+    <string name="dac_disconnected_title">Magivant DAC не подключён</string>
+    <string name="dac_searching_desc">Чтение дескрипторов устройства и аппаратных регистров.</string>
+    <string name="dac_disconnected_desc">Подключите Leteciel Magivant USB DAC и выполните поиск, чтобы загрузить громкость, баланс, усиление, фильтр и LED.</string>
+    <string name="presets_count_button">Пресеты (%1$d)</string>
+    <string name="info_supported_usb_ids">Поддерживаемые USB ID</string>
+    <string name="info_max_volume_cap">Макс. лимит громкости</string>
+    <string name="info_startup_preset">Стартовый пресет</string>
+    <string name="startup_keep_hardware">Сохранять состояние устройства</string>
+    <string name="linux_usb_access_title">Доступ USB в Linux</string>
+    <string name="linux_usb_access_short_desc">Требуется 70-magivant-dac.rules (через linux/install-udev-rule.sh). Переподключите ЦАП после установки.</string>
+    <string name="linux_usb_rule_title">Правило доступа udev</string>
+    <string name="linux_usb_access_full_desc">Установите linux/70-magivant-dac.rules через linux/install-udev-rule.sh и переподключите ЦАП. Воспроизведение звука управляется ALSA, PipeWire или PulseAudio.</string>
+
+    <!-- Volume, balance & hardware processing -->
+    <string name="section_volume_balance">Громкость и баланс каналов</string>
+    <string name="volume_title_format">Громкость (%1$d / %2$d)</string>
+    <string name="action_mute">Без звука</string>
+    <string name="channel_trim_title">Баланс каналов L / R</string>
+    <string name="action_center_zero_db">Центр (0 dB)</string>
+    <string name="action_left_bias">Влево</string>
+    <string name="action_right_bias">Вправо</string>
+    <string name="section_hardware_processing">Аппаратная обработка</string>
+    <string name="setting_gain">Усиление</string>
+    <string name="gain_low_full">Низкое усиление (1.0 Vrms)</string>
+    <string name="gain_high_full">Высокое усиление (2.0 Vrms)</string>
+    <string name="gain_low_short">Низкое</string>
+    <string name="gain_high_short">Высокое</string>
+    <string name="gain_low_label">Низкое усиление</string>
+    <string name="gain_high_label">Высокое усиление</string>
+    <string name="gain_low_compact">Низкое (1.0 Vrms)</string>
+    <string name="gain_high_compact">Высокое (2.0 Vrms)</string>
+    <string name="setting_digital_filter">Цифровой фильтр</string>
+    <string name="filter_fast_low_latency">Быстрый · малая задержка</string>
+    <string name="filter_fast_phase_comp">Быстрый · компенсация фазы</string>
+    <string name="filter_slow_low_latency">Медленный · малая задержка</string>
+    <string name="filter_slow_phase_comp">Медленный · компенсация фазы</string>
+    <string name="filter_nos">Без передискретизации (NOS)</string>
+
     <!-- Indicator LED modes -->
     <string name="indicator_led">Индикатор LED</string>
     <string name="led_mode_on">Вкл</string>
@@ -13,21 +67,113 @@
     <string name="led_mode_off_volatile_desc">Временно выключен - сброс после отключения питания</string>
     <string name="led_mode_off_persistent_desc">Постоянно выключен - сохранено в памяти устройства</string>
 
+    <!-- Signal status & quick presets -->
+    <string name="signal_status_title">Статус сигнала</string>
+    <string name="info_sample_rate">Частота</string>
+    <string name="info_usb_mode">Режим USB</string>
+    <string name="info_firmware">Прошивка</string>
+    <string name="info_est_output">Оцен. выход</string>
+    <string name="info_volume_cap">Лимит громкости</string>
+    <string name="quick_presets_title">Быстрые пресеты</string>
+    <string name="action_manage">Управление</string>
+    <string name="quick_presets_empty">Пресеты ещё не сохранены. Откройте Пресеты для сохранения настроек или импорта JSON.</string>
+    <string name="preset_active_badge">АКТИВЕН</string>
+    <string name="preset_startup_badge">СТАРТ</string>
+    <string name="preset_active_button">Активен</string>
+    <string name="preset_active_desc">Активный пресет</string>
+
+    <!-- Presets workspace -->
+    <string name="presets_saved_count">Сохранено в локальном JSON: %1$d.</string>
+    <string name="action_import_json">Импорт JSON</string>
+    <string name="action_export">Экспорт</string>
+    <string name="action_apply">Применить</string>
+    <string name="presets_empty_title">Нет сохранённых пресетов</string>
+    <string name="presets_empty_desc">Подключите ЦАП для сохранения текущих настроек или импортируйте JSON-файл Magivant.</string>
+    <string name="preset_save_title">Сохранить текущие настройки</string>
+    <string name="preset_save_disconnected">Подключите ЦАП перед сохранением текущих регистров.</string>
+    <string name="preset_name_label">Название пресета</string>
+    <string name="preset_name_placeholder">IEM низкое усиление</string>
+    <string name="preset_name_empty_error">Введите название для пресета.</string>
+    <string name="action_save_preset">Сохранить пресет</string>
+    <string name="preset_selected_title">Выбранный пресет</string>
+    <string name="info_volume">Громкость</string>
+    <string name="info_balance">Баланс</string>
+    <string name="info_filter">Фильтр</string>
+    <string name="action_delete_preset">Удалить %1$s</string>
+
     <!-- Language & Settings -->
     <string name="settings_title">Настройки</string>
     <string name="settings_subtitle">Язык, палитра темы, лимит громкости, горячие клавиши и доступ USB в Linux.</string>
+    <string name="settings_color_palette">Цветовая палитра</string>
+    <string name="settings_color_palette_desc">Динамическая палитра Material 3, синхронизированная с DE/WM или выбранным цветом.</string>
+    <string name="palette_system_detected">Система (%1$s, %2$s)</string>
+    <string name="palette_system_fallback">Система (по умолчанию)</string>
+    <string name="palette_system_dynamic">Динамика системы</string>
+    <string name="palette_custom">Пользовательский</string>
+    <string name="settings_theme_mode">Режим темы</string>
+    <string name="mode_system">Система</string>
+    <string name="mode_light">Светлая</string>
+    <string name="mode_dark">Тёмная</string>
+    <string name="settings_banner_section">Баннер</string>
+    <string name="settings_header_banner">Баннер заголовка</string>
+    <string name="settings_banner_custom_desc">Активно своё изображение (%1$s). PNG, JPG, GIF, WebP, BMP, TIFF и ICO до 20 МБ.</string>
+    <string name="settings_banner_default_desc">Стандартный баннер Leteciel Magivant. Нажмите на превью или выберите изображение, GIF или WebP.</string>
+    <string name="action_choose_image_gif">Выбрать изображение / GIF</string>
+    <string name="action_reset_default">Сбросить</string>
+    <string name="settings_volume_startup_section">Лимит громкости и запуск</string>
+    <string name="settings_max_volume_limit">Максимальный лимит громкости</string>
+    <string name="settings_shortcuts_section">Горячие клавиши</string>
+    <string name="shortcut_refresh_dac">Обновить состояние ЦАП</string>
+    <string name="shortcut_dismiss_error">Закрыть баннер ошибки</string>
     <string name="language_section">Язык</string>
     <string name="language_title">Язык приложения</string>
     <string name="language_system">По умолчанию (система)</string>
     <string name="language_system_summary">Автоматически использовать язык устройства</string>
     <string name="interface_scale">Масштаб интерфейса</string>
 
+    <!-- Palette color names -->
+    <string name="color_blue">Синий</string>
+    <string name="color_red">Красный</string>
+    <string name="color_green">Зелёный</string>
+    <string name="color_purple">Фиолетовый</string>
+    <string name="color_orange">Оранжевый</string>
+    <string name="color_teal">Бирюзовый</string>
+    <string name="color_pink">Розовый</string>
+    <string name="color_sakura">Сакура</string>
+    <string name="color_indigo">Индиго</string>
+    <string name="color_cyan">Голубой</string>
+    <string name="color_amber">Янтарный</string>
+    <string name="color_deep_purple">Тёмно-фиолетовый</string>
+    <string name="color_brown">Коричневый</string>
+    <string name="color_yellow">Жёлтый</string>
+    <string name="color_blue_grey">Серо-синий</string>
+
+    <!-- Error banner -->
+    <string name="action_retry">Повторить</string>
+    <string name="action_scan">Поиск</string>
+    <string name="action_dismiss">Закрыть</string>
+
     <!-- Cropper -->
     <string name="crop_banner_title">Обрезать баннер</string>
     <string name="crop_apply">Применить</string>
     <string name="crop_cancel">Отменить обрезку</string>
+    <string name="crop_reset">Сбросить обрезку</string>
     <string name="crop_hint_free">Свободно перетаскивайте углы или края</string>
     <string name="crop_hint_locked_desktop">Перетаскивание · Колёсико для зума · Двойной клик</string>
+    <string name="crop_tab_ratio">Пропорции</string>
+    <string name="crop_tab_rotate">Поворот</string>
+    <string name="crop_tab_scale">Масштаб</string>
+    <string name="crop_aspect_free">Свободно</string>
+    <string name="crop_aspect_original">Оригинал</string>
+    <string name="crop_rotate_left">Повернуть -90°</string>
+    <string name="crop_rotate_right">Повернуть +90°</string>
+    <string name="crop_zoom_out">Уменьшить</string>
+    <string name="crop_zoom_in">Увеличить</string>
+
+    <!-- File picker titles -->
+    <string name="picker_select_banner">Выберите баннер Magivant DAC</string>
+    <string name="picker_import_preset">Импортировать пресет Magivant</string>
+    <string name="picker_export_preset">Экспортировать пресет Magivant</string>
 
     <!-- About -->
     <string name="about_title">О приложении</string>

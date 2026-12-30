@@ -292,6 +292,7 @@ private fun TopChromeBar(
     onRefresh: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
+    val strings = LocalDesktopStrings.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -353,7 +354,7 @@ private fun TopChromeBar(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Refresh,
-                        contentDescription = "Refresh DAC settings",
+                        contentDescription = strings.get("action_refresh_dac"),
                         tint = cs.onSurfaceVariant
                     )
                 }
@@ -364,7 +365,7 @@ private fun TopChromeBar(
                 ) {
                     Icon(Icons.Filled.UsbOff, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Disconnect")
+                    Text(strings.get("action_disconnect"))
                 }
             } else {
                 Button(
@@ -383,7 +384,7 @@ private fun TopChromeBar(
                         Icon(Icons.Filled.Usb, contentDescription = null, modifier = Modifier.size(16.dp))
                     }
                     Spacer(Modifier.width(8.dp))
-                    Text(if (state.isSyncing) "Scanning..." else "Scan and connect")
+                    Text(if (state.isSyncing) strings.get("status_scanning") else strings.get("action_scan_connect"))
                 }
             }
         }
@@ -393,6 +394,7 @@ private fun TopChromeBar(
 @Composable
 private fun StatusPill(state: DacUiState) {
     val cs = MaterialTheme.colorScheme
+    val strings = LocalDesktopStrings.current
     val dotColor by animateColorAsState(
         targetValue = when {
             state.isSyncing -> cs.primary
@@ -408,12 +410,12 @@ private fun StatusPill(state: DacUiState) {
         label = "statusPillColor"
     )
     val text = when {
-        state.isSyncing -> state.syncMessage.ifBlank { "Syncing..." }
+        state.isSyncing -> state.syncMessage.ifBlank { strings.get("status_syncing") }
         state.hasDeviceState -> {
-            val fw = state.firmwareVersion.ifBlank { "Unknown" }
+            val fw = state.firmwareVersion.ifBlank { strings.get("status_unknown") }
             "${state.bridgeModeText}  |  FW $fw  |  ${state.sampleRateText}"
         }
-        else -> "Disconnected"
+        else -> strings.get("status_disconnected")
     }
     Surface(
         shape = RoundedCornerShape(50),
@@ -536,7 +538,7 @@ private fun CompactNavigationRail(
                         ) {
                             Icon(
                                 imageVector = if (selected) destination.iconSelected else destination.iconOutlined,
-                                contentDescription = destination.title,
+                                contentDescription = strings.tabLabel(index),
                                 tint = iconTint,
                                 modifier = Modifier.size(21.dp)
                             )
@@ -569,7 +571,7 @@ private fun CompactNavigationRail(
             ) { dark ->
                 Icon(
                     imageVector = if (dark) Icons.Filled.LightMode else Icons.Outlined.DarkMode,
-                    contentDescription = if (dark) "Switch to light theme" else "Switch to dark theme",
+                    contentDescription = if (dark) strings.get("action_switch_light") else strings.get("action_switch_dark"),
                     tint = cs.onSurfaceVariant
                 )
             }
@@ -589,6 +591,7 @@ private fun DacWorkspace(
 ) {
     val cs = MaterialTheme.colorScheme
     val themeMeta = LocalDesktopThemeMeta.current
+    val strings = LocalDesktopStrings.current
     val primaryPaneColor = if (themeMeta.isAmoled) Color.Black else if (themeMeta.isDark) cs.surface else cs.surfaceContainerLowest
     val companionPaneColor = cs.surfaceContainerLow
 
@@ -627,7 +630,7 @@ private fun DacWorkspace(
                             .padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp)
                     ) {
-                        PaneHeader("DAC controls", "Adjust hardware attenuation, channel balance, and processing.")
+                        PaneHeader(strings.get("dac_controls_title"), strings.get("dac_controls_subtitle"))
                         VolumeAndBalanceList(state, controller)
                         HardwareProcessingList(state, controller)
                     }
@@ -668,7 +671,7 @@ private fun DacWorkspace(
                         .padding(22.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
-                    PaneHeader("DAC controls", "Adjust hardware attenuation, channel balance, and processing.")
+                    PaneHeader(strings.get("dac_controls_title"), strings.get("dac_controls_subtitle"))
                     DesktopBannerCard(
                         customBannerPath = customBannerPath,
                         modifier = Modifier.fillMaxWidth().height(180.dp)
@@ -697,6 +700,7 @@ private fun DisconnectedPaneContent(
     onOpenSettings: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
+    val strings = LocalDesktopStrings.current
     val maxLimitDb = Cs43198Spec.formatDbFs(DacVolume.registerValues[state.maxVolumeIndex])
 
     Box(
@@ -752,7 +756,7 @@ private fun DisconnectedPaneContent(
                                 }
                             }
                             Text(
-                                text = if (state.isSyncing) "Looking for Magivant DAC..." else "No Magivant DAC connected",
+                                text = if (state.isSyncing) strings.get("dac_searching_title") else strings.get("dac_disconnected_title"),
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = cs.onSurface,
@@ -760,9 +764,9 @@ private fun DisconnectedPaneContent(
                             )
                             Text(
                                 text = if (state.isSyncing) {
-                                    state.syncMessage.ifBlank { "Reading device descriptors and hardware registers." }
+                                    state.syncMessage.ifBlank { strings.get("dac_searching_desc") }
                                 } else {
-                                    "Plug in your Leteciel Magivant USB DAC and scan to load volume, channel trim, gain, filter, and LED controls."
+                                    strings.get("dac_disconnected_desc")
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = cs.onSurfaceVariant,
@@ -782,7 +786,7 @@ private fun DisconnectedPaneContent(
                                 ) {
                                     Icon(Icons.Filled.Usb, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
-                                    Text(if (state.isSyncing) "Scanning..." else "Scan and connect")
+                                    Text(if (state.isSyncing) strings.get("status_scanning") else strings.get("action_scan_connect"))
                                 }
                                 FilledTonalButton(
                                     onClick = onOpenPresets,
@@ -792,7 +796,7 @@ private fun DisconnectedPaneContent(
                                 ) {
                                     Icon(Icons.Outlined.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
-                                    Text(if (presetCount > 0) "Presets ($presetCount)" else "Presets")
+                                    Text(if (presetCount > 0) strings.format("presets_count_button", presetCount) else strings.get("tab_presets"))
                                 }
                             }
                         }
@@ -804,9 +808,9 @@ private fun DisconnectedPaneContent(
                                 .padding(horizontal = 20.dp, vertical = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            InfoRow("Supported USB IDs", "2FC6:F13A  |  2FC6:F13B")
-                            InfoRow("Max volume cap", "${state.maxVolumeIndex}/60 ($maxLimitDb)")
-                            InfoRow("Startup preset", state.startupPresetName.ifEmpty { "Keep hardware state" })
+                            InfoRow(strings.get("info_supported_usb_ids"), "2FC6:F13A  |  2FC6:F13B")
+                            InfoRow(strings.get("info_max_volume_cap"), "${state.maxVolumeIndex}/60 ($maxLimitDb)")
+                            InfoRow(strings.get("info_startup_preset"), state.startupPresetName.ifEmpty { strings.get("startup_keep_hardware") })
                         }
                     }
                 )
@@ -840,13 +844,13 @@ private fun DisconnectedPaneContent(
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = "Linux USB access",
+                                text = strings.get("linux_usb_access_title"),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 color = cs.onSurface
                             )
                             Text(
-                                text = "Requires 70-magivant-dac.rules (via linux/install-udev-rule.sh). Reconnect the DAC after installing.",
+                                text = strings.get("linux_usb_access_short_desc"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = cs.onSurfaceVariant
                             )
@@ -855,7 +859,7 @@ private fun DisconnectedPaneContent(
                             onClick = onOpenSettings,
                             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
                         ) {
-                            Text("Settings")
+                            Text(strings.get("tab_settings"))
                         }
                     }
                 }
@@ -867,6 +871,7 @@ private fun DisconnectedPaneContent(
 @Composable
 private fun VolumeAndBalanceList(state: DacUiState, controller: DesktopDacController) {
     val cs = MaterialTheme.colorScheme
+    val strings = LocalDesktopStrings.current
     var isDraggingVol by remember { mutableStateOf(false) }
     var dragVolValue by remember(state.volumeIndex, state.maxVolumeIndex) {
         mutableFloatStateOf(state.volumeIndex.coerceIn(0, state.maxVolumeIndex).toFloat())
@@ -885,7 +890,7 @@ private fun VolumeAndBalanceList(state: DacUiState, controller: DesktopDacContro
     val displayBalance = if (isDraggingBal) dragBalValue.roundToInt().coerceIn(-10, 10) else state.balanceBaseValue
 
     DesktopExpressiveList(
-        title = "Volume & Channel Balance",
+        title = strings.get("section_volume_balance"),
         content = listOf(
             {
                 Column(
@@ -899,8 +904,8 @@ private fun VolumeAndBalanceList(state: DacUiState, controller: DesktopDacContro
                     ) {
                         SectionTitle(
                             icon = if (displayReg == 0xFF) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                            title = "Volume ($displayIndex / ${state.maxVolumeIndex})",
-                            supporting = "$db  |  $vrms  |  Reg $regHex" + if (state.isVolumePending) "  |  Updating..." else ""
+                            title = strings.format("volume_title_format", displayIndex, state.maxVolumeIndex),
+                            supporting = "$db  |  $vrms  |  Reg $regHex" + if (state.isVolumePending) "  |  ${strings.get("status_updating")}" else ""
                         )
                     }
                     DesktopSlider(
@@ -939,7 +944,7 @@ private fun VolumeAndBalanceList(state: DacUiState, controller: DesktopDacContro
                             shape = DesktopConnectedShapes.horizontalButtonShape(1, 3),
                             modifier = Modifier.weight(0.9f).pointerHoverIcon(PointerIcon.Hand)
                         ) {
-                            Text("Mute")
+                            Text(strings.get("action_mute"))
                         }
                         OutlinedButton(
                             onClick = { controller.adjustVolumeByHalfDb(1) },
@@ -966,8 +971,8 @@ private fun VolumeAndBalanceList(state: DacUiState, controller: DesktopDacContro
                     ) {
                         SectionTitle(
                             icon = Icons.Filled.Tune,
-                            title = "L / R Channel Trim",
-                            supporting = Cs43198Spec.formatBalanceDb(displayBalance) + if (state.isBalancePending) "  |  Updating..." else ""
+                            title = strings.get("channel_trim_title"),
+                            supporting = Cs43198Spec.formatBalanceDb(displayBalance) + if (state.isBalancePending) "  |  ${strings.get("status_updating")}" else ""
                         )
                         AnimatedVisibility(
                             visible = state.balanceBaseValue != 0,
@@ -979,7 +984,7 @@ private fun VolumeAndBalanceList(state: DacUiState, controller: DesktopDacContro
                                 enabled = !state.isSyncing,
                                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
                             ) {
-                                Text("Center (0 dB)", color = cs.primary)
+                                Text(strings.get("action_center_zero_db"), color = cs.primary)
                             }
                         }
                     }
@@ -1011,7 +1016,7 @@ private fun VolumeAndBalanceList(state: DacUiState, controller: DesktopDacContro
                             enabled = leftEnabled,
                             shape = DesktopConnectedShapes.horizontalButtonShape(0, 3),
                             modifier = Modifier.weight(1f).pointerHoverIcon(PointerIcon.Hand)
-                        ) { Text("Left Bias") }
+                        ) { Text(strings.get("action_left_bias")) }
                         FilledTonalButton(
                             onClick = { controller.setBalance(0) },
                             enabled = centerEnabled,
@@ -1023,7 +1028,7 @@ private fun VolumeAndBalanceList(state: DacUiState, controller: DesktopDacContro
                             enabled = rightEnabled,
                             shape = DesktopConnectedShapes.horizontalButtonShape(2, 3),
                             modifier = Modifier.weight(1f).pointerHoverIcon(PointerIcon.Hand)
-                        ) { Text("Right Bias") }
+                        ) { Text(strings.get("action_right_bias")) }
                     }
                 }
             }
@@ -1033,23 +1038,27 @@ private fun VolumeAndBalanceList(state: DacUiState, controller: DesktopDacContro
 
 @Composable
 private fun HardwareProcessingList(state: DacUiState, controller: DesktopDacController) {
+    val strings = LocalDesktopStrings.current
+    val lowGainLabel = strings.get("gain_low_full")
+    val highGainLabel = strings.get("gain_high_full")
+    val filterNames = strings.digitalFilterNames()
     DesktopExpressiveList(
-        title = "Hardware processing",
+        title = strings.get("section_hardware_processing"),
         content = listOf(
             {
                 DropdownSetting(
-                    title = "Gain",
-                    value = if (state.isHighGain) "High gain (2.0 Vrms)" else "Low gain (1.0 Vrms)",
-                    options = listOf("Low gain (1.0 Vrms)", "High gain (2.0 Vrms)"),
+                    title = strings.get("setting_gain"),
+                    value = if (state.isHighGain) highGainLabel else lowGainLabel,
+                    options = listOf(lowGainLabel, highGainLabel),
                     enabled = !state.isSyncing,
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
-                    onSelected = { controller.setGain(it.startsWith("High")) }
+                    onSelected = { controller.setGain(it == highGainLabel) }
                 )
             },
             {
                 DropdownSetting(
-                    title = "Digital filter",
-                    value = filterNames.getOrElse(state.digitalFilterPos) { "Unknown" },
+                    title = strings.get("setting_digital_filter"),
+                    value = filterNames.getOrElse(state.digitalFilterPos) { strings.get("status_unknown") },
                     options = filterNames,
                     enabled = !state.isSyncing,
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
@@ -1060,10 +1069,10 @@ private fun HardwareProcessingList(state: DacUiState, controller: DesktopDacCont
                 )
             },
             {
-                val ledNames = LocalDesktopStrings.current.ledModeNames()
+                val ledNames = strings.ledModeNames()
                 DropdownSetting(
-                    title = desktopString("indicator_led"),
-                    value = ledNames.getOrElse(state.ledPos) { "Unknown" },
+                    title = strings.get("indicator_led"),
+                    value = ledNames.getOrElse(state.ledPos) { strings.get("status_unknown") },
                     options = ledNames,
                     enabled = !state.isSyncing,
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
@@ -1080,20 +1089,21 @@ private fun HardwareProcessingList(state: DacUiState, controller: DesktopDacCont
 @Composable
 private fun SignalInfoCard(state: DacUiState) {
     val cs = MaterialTheme.colorScheme
+    val strings = LocalDesktopStrings.current
     val maxLimitDb = Cs43198Spec.formatDbFs(DacVolume.registerValues[state.maxVolumeIndex])
     SectionCard(containerColor = cs.surfaceContainer) {
         Text(
-            text = "Signal status",
+            text = strings.get("signal_status_title"),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = cs.onSurface
         )
         Spacer(Modifier.height(2.dp))
-        InfoRow("Sample rate", state.sampleRateText)
-        InfoRow("USB mode", state.bridgeModeText.ifBlank { "Unknown" })
-        InfoRow("Firmware", state.firmwareVersion.ifBlank { "Unknown" })
-        InfoRow("Est. output", Cs43198Spec.formatVrms(state.rawVolumeReg, state.isHighGain))
-        InfoRow("Volume cap", "${state.maxVolumeIndex}/60 ($maxLimitDb)")
+        InfoRow(strings.get("info_sample_rate"), state.sampleRateText)
+        InfoRow(strings.get("info_usb_mode"), state.bridgeModeText.ifBlank { strings.get("status_unknown") })
+        InfoRow(strings.get("info_firmware"), state.firmwareVersion.ifBlank { strings.get("status_unknown") })
+        InfoRow(strings.get("info_est_output"), Cs43198Spec.formatVrms(state.rawVolumeReg, state.isHighGain))
+        InfoRow(strings.get("info_volume_cap"), "${state.maxVolumeIndex}/60 ($maxLimitDb)")
     }
 }
 
@@ -1118,6 +1128,7 @@ private fun QuickPresetsCard(
     onOpenPresets: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
+    val strings = LocalDesktopStrings.current
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 6.dp),
@@ -1125,7 +1136,7 @@ private fun QuickPresetsCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Quick presets",
+                text = strings.get("quick_presets_title"),
                 style = MaterialTheme.typography.titleSmall,
                 color = cs.primary
             )
@@ -1134,14 +1145,14 @@ private fun QuickPresetsCard(
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
             ) {
-                Text("Manage")
+                Text(strings.get("action_manage"))
             }
         }
 
         if (presets.isEmpty()) {
             SectionCard(containerColor = cs.surfaceContainer) {
                 Text(
-                    text = "No presets saved yet. Open Presets to save your current configuration or import JSON.",
+                    text = strings.get("quick_presets_empty"),
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.onSurfaceVariant
                 )
@@ -1182,7 +1193,7 @@ private fun QuickPresetsCard(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "${preset.volumeIndex}/60  |  ${if (preset.isHighGain) "High" else "Low"}",
+                                    text = "${preset.volumeIndex}/60  |  ${if (preset.isHighGain) strings.get("gain_high_short") else strings.get("gain_low_short")}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (isActive) cs.onSecondaryContainer else cs.onSurfaceVariant
                                 )
@@ -1190,7 +1201,7 @@ private fun QuickPresetsCard(
                             if (isActive) {
                                 Icon(
                                     imageVector = Icons.Filled.CheckCircle,
-                                    contentDescription = "Active preset",
+                                    contentDescription = strings.get("preset_active_desc"),
                                     tint = cs.primary,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -1278,6 +1289,7 @@ private fun PresetsWorkspace(
                                 onExport = {
                                     pickerScope.launch {
                                         DesktopFilePicker.pickPresetToExport(
+                                            title = strings.get("picker_export_preset"),
                                             suggestedName = "${preset.name.replace(Regex("[^A-Za-z0-9._-]"), "_")}.json"
                                         )?.let { file ->
                                             onExportPreset(file.withJsonExtension(), preset)
@@ -1318,12 +1330,13 @@ private fun PresetsWorkspace(
 @Composable
 private fun SavePresetCard(state: DacUiState, onSavePreset: (String) -> Unit) {
     val cs = MaterialTheme.colorScheme
+    val strings = LocalDesktopStrings.current
     var newPresetName by remember { mutableStateOf("") }
     var validationError by remember { mutableStateOf<String?>(null) }
 
     SectionCard(containerColor = cs.surfaceContainer) {
         Text(
-            text = "Save current settings",
+            text = strings.get("preset_save_title"),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = cs.onSurface
@@ -1331,10 +1344,10 @@ private fun SavePresetCard(state: DacUiState, onSavePreset: (String) -> Unit) {
         Text(
             text = if (state.hasDeviceState) {
                 val db = Cs43198Spec.formatDbFs(state.rawVolumeReg)
-                val gain = if (state.isHighGain) "High gain" else "Low gain"
+                val gain = if (state.isHighGain) strings.get("gain_high_label") else strings.get("gain_low_label")
                 "Vol ${state.volumeIndex}/60 ($db)  |  $gain"
             } else {
-                "Connect the DAC before saving its current register settings."
+                strings.get("preset_save_disconnected")
             },
             style = MaterialTheme.typography.bodySmall,
             color = cs.onSurfaceVariant
@@ -1346,8 +1359,8 @@ private fun SavePresetCard(state: DacUiState, onSavePreset: (String) -> Unit) {
                 validationError = null
             },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Preset name") },
-            placeholder = { Text("IEM Low Gain") },
+            label = { Text(strings.get("preset_name_label")) },
+            placeholder = { Text(strings.get("preset_name_placeholder")) },
             singleLine = true,
             enabled = state.hasDeviceState
         )
@@ -1358,7 +1371,7 @@ private fun SavePresetCard(state: DacUiState, onSavePreset: (String) -> Unit) {
             onClick = {
                 val trimmed = newPresetName.trim()
                 if (trimmed.isEmpty()) {
-                    validationError = "Enter a name for this preset."
+                    validationError = strings.get("preset_name_empty_error")
                 } else {
                     onSavePreset(trimmed)
                     newPresetName = ""
@@ -1369,7 +1382,7 @@ private fun SavePresetCard(state: DacUiState, onSavePreset: (String) -> Unit) {
         ) {
             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Save preset")
+            Text(strings.get("action_save_preset"))
         }
     }
 }
@@ -1382,9 +1395,11 @@ private fun SelectedPresetDetailCard(
     onExport: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
+    val strings = LocalDesktopStrings.current
+    val filterNames = strings.digitalFilterNames()
     SectionCard(containerColor = cs.surfaceContainer) {
         Text(
-            text = "Selected preset",
+            text = strings.get("preset_selected_title"),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = cs.onSurface
@@ -1397,24 +1412,24 @@ private fun SelectedPresetDetailCard(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
-        InfoRow("Volume", "${preset.volumeIndex}/60 (${Cs43198Spec.formatDbFs(preset.volumeRegister)})")
-        InfoRow("Balance", Cs43198Spec.formatBalanceDb(preset.balanceBaseValue))
-        InfoRow("Gain", if (preset.isHighGain) "High (2.0 Vrms)" else "Low (1.0 Vrms)")
-        InfoRow("Filter", filterNames.getOrElse(preset.digitalFilterPos) { "Unknown" })
-        val ledNames = LocalDesktopStrings.current.ledModeNames()
-        InfoRow("LED", ledNames.getOrElse(preset.ledPos) { "Unknown" })
+        InfoRow(strings.get("info_volume"), "${preset.volumeIndex}/60 (${Cs43198Spec.formatDbFs(preset.volumeRegister)})")
+        InfoRow(strings.get("info_balance"), Cs43198Spec.formatBalanceDb(preset.balanceBaseValue))
+        InfoRow(strings.get("setting_gain"), if (preset.isHighGain) strings.get("gain_high_compact") else strings.get("gain_low_compact"))
+        InfoRow(strings.get("info_filter"), filterNames.getOrElse(preset.digitalFilterPos) { strings.get("status_unknown") })
+        val ledNames = strings.ledModeNames()
+        InfoRow(strings.get("info_led"), ledNames.getOrElse(preset.ledPos) { strings.get("status_unknown") })
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.padding(top = 4.dp)) {
             FilledTonalButton(
                 onClick = onApply,
                 enabled = canApply,
                 shape = DesktopConnectedShapes.horizontalButtonShape(0, 2),
                 modifier = Modifier.weight(1f).pointerHoverIcon(PointerIcon.Hand)
-            ) { Text("Apply") }
+            ) { Text(strings.get("action_apply")) }
             OutlinedButton(
                 onClick = onExport,
                 shape = DesktopConnectedShapes.horizontalButtonShape(1, 2),
                 modifier = Modifier.weight(1f).pointerHoverIcon(PointerIcon.Hand)
-            ) { Text("Export") }
+            ) { Text(strings.get("action_export")) }
         }
     }
 }
@@ -1431,18 +1446,21 @@ private fun PresetListContent(
     onExportPreset: (File, DacPreset) -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
+    val strings = LocalDesktopStrings.current
     val pickerScope = rememberCoroutineScope()
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        PaneHeader("Presets", "${presets.size} saved in local JSON storage.")
+        PaneHeader(strings.get("tab_presets"), strings.format("presets_saved_count", presets.size))
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             OutlinedButton(
                 onClick = {
                     pickerScope.launch {
-                        DesktopFilePicker.pickPresetToImport()?.let(onImportPreset)
+                        DesktopFilePicker.pickPresetToImport(
+                            title = strings.get("picker_import_preset")
+                        )?.let(onImportPreset)
                     }
                 },
                 shape = DesktopConnectedShapes.horizontalButtonShape(0, 2),
@@ -1450,7 +1468,7 @@ private fun PresetListContent(
             ) {
                 Icon(Icons.Filled.FileDownload, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Import JSON")
+                Text(strings.get("action_import_json"))
             }
             OutlinedButton(
                 onClick = {
@@ -1458,6 +1476,7 @@ private fun PresetListContent(
                     if (target != null) {
                         pickerScope.launch {
                             DesktopFilePicker.pickPresetToExport(
+                                title = strings.get("picker_export_preset"),
                                 suggestedName = "${target.name.replace(Regex("[^A-Za-z0-9._-]"), "_")}.json"
                             )?.let { file ->
                                 onExportPreset(file.withJsonExtension(), target)
@@ -1471,7 +1490,7 @@ private fun PresetListContent(
             ) {
                 Icon(Icons.Filled.FileUpload, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Export")
+                Text(strings.get("action_export"))
             }
         }
     }
@@ -1484,9 +1503,9 @@ private fun PresetListContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(Icons.Outlined.Tune, contentDescription = null, tint = cs.primary, modifier = Modifier.size(32.dp))
-                Text("No saved presets", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+                Text(strings.get("presets_empty_title"), style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
                 Text(
-                    text = "Connect the DAC to save your current settings, or import an existing Magivant JSON file.",
+                    text = strings.get("presets_empty_desc"),
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.onSurfaceVariant
                 )
@@ -1529,7 +1548,7 @@ private fun PresetListContent(
                                 )
                                 if (isActive) {
                                     Text(
-                                        text = "ACTIVE",
+                                        text = strings.get("preset_active_badge"),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = cs.primary
@@ -1537,14 +1556,14 @@ private fun PresetListContent(
                                 }
                                 if (isStartup) {
                                     Text(
-                                        text = "STARTUP",
+                                        text = strings.get("preset_startup_badge"),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (isSelected) cs.onSecondaryContainer else cs.onSurfaceVariant
                                     )
                                 }
                             }
                             Text(
-                                text = "Vol ${preset.volumeIndex}/60  |  ${Cs43198Spec.formatBalanceDb(preset.balanceBaseValue)}  |  ${if (preset.isHighGain) "High gain" else "Low gain"}",
+                                text = "Vol ${preset.volumeIndex}/60  |  ${Cs43198Spec.formatBalanceDb(preset.balanceBaseValue)}  |  ${if (preset.isHighGain) strings.get("gain_high_label") else strings.get("gain_low_label")}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (isSelected) cs.onSecondaryContainer else cs.onSurfaceVariant
                             )
@@ -1555,7 +1574,7 @@ private fun PresetListContent(
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
                         ) {
-                            Text(if (isActive) "Active" else "Apply")
+                            Text(if (isActive) strings.get("preset_active_button") else strings.get("action_apply"))
                         }
                         IconButton(
                             onClick = { onDeletePreset(preset) },
@@ -1563,7 +1582,7 @@ private fun PresetListContent(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Delete,
-                                contentDescription = "Delete ${preset.name}",
+                                contentDescription = strings.format("action_delete_preset", preset.name),
                                 tint = cs.error
                             )
                         }
@@ -1600,12 +1619,14 @@ private fun SettingsWorkspace(
         val detected = themeMeta.systemAccent.color
         if (detected != null) {
             val hex = String.format(Locale.US, "#%06X", detected.toArgb() and 0xFFFFFF)
-            "System (${themeMeta.systemAccent.sourceLabel}, $hex)"
+            strings.format("palette_system_detected", themeMeta.systemAccent.sourceLabel, hex)
         } else {
-            "System (Default fallback)"
+            strings.get("palette_system_fallback")
         }
     } else {
-        keyColorOptions.firstOrNull { it.color.toArgb() == themeSettings.keyColor }?.name ?: "Custom"
+        keyColorOptions.firstOrNull { it.color.toArgb() == themeSettings.keyColor }
+            ?.let { strings.keyColorLabel(it.name) }
+            ?: strings.get("palette_custom")
     }
 
     RoundedPane(color = primaryPaneColor, isPrimary = true, modifier = Modifier.fillMaxSize()) {
@@ -1642,7 +1663,7 @@ private fun SettingsWorkspace(
                 )
 
                 DesktopExpressiveList(
-                    title = "Color palette",
+                    title = strings.get("settings_color_palette"),
                     content = listOf {
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(18.dp),
@@ -1654,7 +1675,7 @@ private fun SettingsWorkspace(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Dynamic Material 3 palette synced with your DE/WM or chosen seed color.",
+                                    text = strings.get("settings_color_palette_desc"),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = cs.onSurfaceVariant,
                                     modifier = Modifier.weight(1f)
@@ -1673,7 +1694,7 @@ private fun SettingsWorkspace(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 DesktopColorButton(
-                                    name = "System Dynamic",
+                                    name = strings.get("palette_system_dynamic"),
                                     color = themeMeta.systemAccent.color ?: fallbackDesktopSeedColor,
                                     isSelected = themeSettings.keyColor == DYNAMIC_KEY_COLOR,
                                     isDark = themeMeta.isDark,
@@ -1683,7 +1704,7 @@ private fun SettingsWorkspace(
                                 keyColorOptions.forEach { option ->
                                     val colorArgb = option.color.toArgb()
                                     DesktopColorButton(
-                                        name = option.name,
+                                        name = strings.keyColorLabel(option.name),
                                         color = option.color,
                                         isSelected = themeSettings.keyColor == colorArgb,
                                         isDark = themeMeta.isDark,
@@ -1697,7 +1718,7 @@ private fun SettingsWorkspace(
                 )
 
                 DesktopExpressiveList(
-                    title = "Theme mode",
+                    title = strings.get("settings_theme_mode"),
                     content = listOf {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -1752,7 +1773,7 @@ private fun SettingsWorkspace(
                                         )
                                         Spacer(Modifier.width(6.dp))
                                         Text(
-                                            text = mode.label,
+                                            text = strings.colorModeLabel(mode),
                                             style = MaterialTheme.typography.labelLarge,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             color = contentColor,
@@ -1766,7 +1787,7 @@ private fun SettingsWorkspace(
                 )
 
                 DesktopExpressiveList(
-                    title = "Banner",
+                    title = strings.get("settings_banner_section"),
                     content = listOf {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(18.dp),
@@ -1778,7 +1799,9 @@ private fun SettingsWorkspace(
                                 modifier = Modifier.width(240.dp).height(135.dp),
                                 onClick = {
                                     pickerScope.launch {
-                                        DesktopFilePicker.pickBannerImage()?.let(onSelectBannerFile)
+                                        DesktopFilePicker.pickBannerImage(
+                                            title = strings.get("picker_select_banner")
+                                        )?.let(onSelectBannerFile)
                                     }
                                 }
                             )
@@ -1787,16 +1810,16 @@ private fun SettingsWorkspace(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = "Header banner",
+                                    text = strings.get("settings_header_banner"),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = cs.onSurface
                                 )
                                 Text(
                                     text = if (customBannerPath != null) {
-                                        "Custom image active (${File(customBannerPath).name}). Supports PNG, JPG, GIF, WebP, BMP, TIFF, and ICO up to 20 MB."
+                                        strings.format("settings_banner_custom_desc", File(customBannerPath).name)
                                     } else {
-                                        "Default Leteciel Magivant banner. Click the preview or choose a custom image, animated GIF, or WebP."
+                                        strings.get("settings_banner_default_desc")
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = cs.onSurfaceVariant
@@ -1805,7 +1828,9 @@ private fun SettingsWorkspace(
                                     FilledTonalButton(
                                         onClick = {
                                             pickerScope.launch {
-                                                DesktopFilePicker.pickBannerImage()?.let(onSelectBannerFile)
+                                                DesktopFilePicker.pickBannerImage(
+                                                    title = strings.get("picker_select_banner")
+                                                )?.let(onSelectBannerFile)
                                             }
                                         },
                                         shape = DesktopConnectedShapes.horizontalButtonShape(0, 2),
@@ -1813,7 +1838,7 @@ private fun SettingsWorkspace(
                                     ) {
                                         Icon(Icons.Filled.Image, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text("Choose image / GIF")
+                                        Text(strings.get("action_choose_image_gif"))
                                     }
                                     OutlinedButton(
                                         onClick = onClearBanner,
@@ -1821,7 +1846,7 @@ private fun SettingsWorkspace(
                                         shape = DesktopConnectedShapes.horizontalButtonShape(1, 2),
                                         modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
                                     ) {
-                                        Text("Reset default")
+                                        Text(strings.get("action_reset_default"))
                                     }
                                 }
                             }
@@ -1829,8 +1854,9 @@ private fun SettingsWorkspace(
                     }
                 )
 
+                val keepHardwareLabel = strings.get("startup_keep_hardware")
                 DesktopExpressiveList(
-                    title = "Volume limit & startup",
+                    title = strings.get("settings_volume_startup_section"),
                     content = listOf(
                         {
                             Column(
@@ -1841,7 +1867,7 @@ private fun SettingsWorkspace(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text("Maximum volume limit", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                                    Text(strings.get("settings_max_volume_limit"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
                                     Text("${limit.roundToInt()} / 60 ($limitDb)", style = MaterialTheme.typography.bodySmall, color = cs.primary, fontWeight = FontWeight.SemiBold)
                                 }
                                 DesktopSlider(
@@ -1855,12 +1881,12 @@ private fun SettingsWorkspace(
                         },
                         {
                             DropdownSetting(
-                                title = "Startup preset",
-                                value = state.startupPresetName.ifEmpty { "Keep hardware state" },
-                                options = listOf("Keep hardware state") + presets.map { it.name },
+                                title = strings.get("info_startup_preset"),
+                                value = state.startupPresetName.ifEmpty { keepHardwareLabel },
+                                options = listOf(keepHardwareLabel) + presets.map { it.name },
                                 enabled = true,
                                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
-                                onSelected = { onSetStartupPreset(if (it == "Keep hardware state") "" else it) }
+                                onSelected = { onSetStartupPreset(if (it == keepHardwareLabel) "" else it) }
                             )
                         }
                     )
@@ -1895,21 +1921,22 @@ private fun KeyboardShortcutsList(
     modifier: Modifier = Modifier,
     fillHeight: Boolean = false
 ) {
+    val strings = LocalDesktopStrings.current
     DesktopExpressiveList(
         modifier = modifier,
-        title = "Keyboard shortcuts",
+        title = strings.get("settings_shortcuts_section"),
         fillItemHeight = fillHeight,
         content = listOf {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                InfoRow("DAC controls", "Ctrl + 1")
-                InfoRow("Presets", "Ctrl + 2")
-                InfoRow("Settings", "Ctrl + 3")
-                InfoRow("About", "Ctrl + 4")
-                InfoRow("Refresh DAC state", "Ctrl + R")
-                InfoRow("Dismiss error banner", "Esc")
+                InfoRow(strings.get("dac_controls_title"), "Ctrl + 1")
+                InfoRow(strings.get("tab_presets"), "Ctrl + 2")
+                InfoRow(strings.get("tab_settings"), "Ctrl + 3")
+                InfoRow(strings.get("tab_about"), "Ctrl + 4")
+                InfoRow(strings.get("shortcut_refresh_dac"), "Ctrl + R")
+                InfoRow(strings.get("shortcut_dismiss_error"), "Esc")
             }
         }
     )
@@ -1921,9 +1948,10 @@ private fun LinuxUsbAccessList(
     fillHeight: Boolean = false
 ) {
     val cs = MaterialTheme.colorScheme
+    val strings = LocalDesktopStrings.current
     DesktopExpressiveList(
         modifier = modifier,
-        title = "Linux USB access",
+        title = strings.get("linux_usb_access_title"),
         fillItemHeight = fillHeight,
         content = listOf {
             Column(
@@ -1932,11 +1960,11 @@ private fun LinuxUsbAccessList(
             ) {
                 SectionTitle(
                     icon = Icons.Filled.Usb,
-                    title = "udev permission rule",
+                    title = strings.get("linux_usb_rule_title"),
                     supporting = "IDs: 2FC6:F13A, 2FC6:F13B  |  $APP_VERSION_LABEL"
                 )
                 Text(
-                    text = "Install linux/70-magivant-dac.rules via linux/install-udev-rule.sh, then reconnect the DAC. Audio playback remains managed by ALSA, PipeWire, or PulseAudio.",
+                    text = strings.get("linux_usb_access_full_desc"),
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.onSurfaceVariant
                 )
@@ -2211,6 +2239,7 @@ private fun ErrorBanner(
     onDismiss: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
+    val strings = LocalDesktopStrings.current
     Surface(
         color = cs.errorContainer,
         shape = RoundedCornerShape(16.dp),
@@ -2229,10 +2258,10 @@ private fun ErrorBanner(
                 modifier = Modifier.weight(1f)
             )
             TextButton(onClick = onRetry, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) {
-                Text(if (isConnected) "Retry" else "Scan", color = cs.onErrorContainer, fontWeight = FontWeight.Bold)
+                Text(if (isConnected) strings.get("action_retry") else strings.get("action_scan"), color = cs.onErrorContainer, fontWeight = FontWeight.Bold)
             }
             TextButton(onClick = onDismiss, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) {
-                Text("Dismiss", color = cs.onErrorContainer)
+                Text(strings.get("action_dismiss"), color = cs.onErrorContainer)
             }
         }
     }
@@ -2240,11 +2269,3 @@ private fun ErrorBanner(
 
 private fun File.withJsonExtension(): File =
     if (name.endsWith(".json", ignoreCase = true)) this else File(parentFile, "$name.json")
-
-private val filterNames = listOf(
-    "Fast · low latency",
-    "Fast · phase compensated",
-    "Slow · low latency",
-    "Slow · phase compensated",
-    "Non-oversampling"
-)

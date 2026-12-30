@@ -4,6 +4,60 @@
     <string name="tab_settings">설정</string>
     <string name="tab_about">정보</string>
 
+    <!-- Top bar & status -->
+    <string name="action_refresh_dac">DAC 설정 새로고침</string>
+    <string name="action_disconnect">연결 해제</string>
+    <string name="action_scan_connect">검색 및 연결</string>
+    <string name="status_scanning">검색 중…</string>
+    <string name="status_syncing">동기화 중…</string>
+    <string name="status_disconnected">연결 안 됨</string>
+    <string name="status_unknown">알 수 없음</string>
+    <string name="status_updating">업데이트 중…</string>
+    <string name="action_switch_light">라이트 테마로 전환</string>
+    <string name="action_switch_dark">다크 테마로 전환</string>
+
+    <!-- DAC workspace & disconnected state -->
+    <string name="dac_controls_title">DAC 제어</string>
+    <string name="dac_controls_subtitle">하드웨어 볼륨 감쇠, 채널 밸런스 및 처리를 조정합니다.</string>
+    <string name="dac_searching_title">Magivant DAC 찾는 중…</string>
+    <string name="dac_disconnected_title">연결된 Magivant DAC 없음</string>
+    <string name="dac_searching_desc">장치 설명자와 하드웨어 레지스터를 읽고 있습니다.</string>
+    <string name="dac_disconnected_desc">Leteciel Magivant USB DAC를 연결하고 검색하여 볼륨, 밸런스, 게인, 필터, LED 제어를 불러오세요.</string>
+    <string name="presets_count_button">프리셋 (%1$d)</string>
+    <string name="info_supported_usb_ids">지원 USB ID</string>
+    <string name="info_max_volume_cap">최대 볼륨 제한</string>
+    <string name="info_startup_preset">시작 프리셋</string>
+    <string name="startup_keep_hardware">하드웨어 상태 유지</string>
+    <string name="linux_usb_access_title">Linux USB 접근</string>
+    <string name="linux_usb_access_short_desc">70-magivant-dac.rules(linux/install-udev-rule.sh 사용)가 필요합니다. 설치 후 DAC를 다시 연결하세요.</string>
+    <string name="linux_usb_rule_title">udev 권한 규칙</string>
+    <string name="linux_usb_access_full_desc">linux/install-udev-rule.sh로 linux/70-magivant-dac.rules를 설치한 후 DAC를 다시 연결하세요. 오디오 재생은 ALSA, PipeWire 또는 PulseAudio에서 관리합니다.</string>
+
+    <!-- Volume, balance & hardware processing -->
+    <string name="section_volume_balance">볼륨 및 채널 밸런스</string>
+    <string name="volume_title_format">볼륨 (%1$d / %2$d)</string>
+    <string name="action_mute">음소거</string>
+    <string name="channel_trim_title">L / R 채널 미세 조정</string>
+    <string name="action_center_zero_db">중앙 (0 dB)</string>
+    <string name="action_left_bias">좌측 편향</string>
+    <string name="action_right_bias">우측 편향</string>
+    <string name="section_hardware_processing">하드웨어 처리</string>
+    <string name="setting_gain">게인</string>
+    <string name="gain_low_full">로우 게인 (1.0 Vrms)</string>
+    <string name="gain_high_full">하이 게인 (2.0 Vrms)</string>
+    <string name="gain_low_short">로우</string>
+    <string name="gain_high_short">하이</string>
+    <string name="gain_low_label">로우 게인</string>
+    <string name="gain_high_label">하이 게인</string>
+    <string name="gain_low_compact">로우 (1.0 Vrms)</string>
+    <string name="gain_high_compact">하이 (2.0 Vrms)</string>
+    <string name="setting_digital_filter">디지털 필터</string>
+    <string name="filter_fast_low_latency">빠름 · 저지연</string>
+    <string name="filter_fast_phase_comp">빠름 · 위상 보정</string>
+    <string name="filter_slow_low_latency">느림 · 저지연</string>
+    <string name="filter_slow_phase_comp">느림 · 위상 보정</string>
+    <string name="filter_nos">논오버샘플링 (NOS)</string>
+
     <!-- Indicator LED modes -->
     <string name="indicator_led">LED 표시등</string>
     <string name="led_mode_on">켜기</string>
@@ -13,21 +67,113 @@
     <string name="led_mode_off_volatile_desc">임시 비활성 - 전원을 다시 연결하면 초기화됩니다</string>
     <string name="led_mode_off_persistent_desc">영구 비활성 - 하드웨어 메모리에 저장됩니다</string>
 
+    <!-- Signal status & quick presets -->
+    <string name="signal_status_title">신호 상태</string>
+    <string name="info_sample_rate">샘플레이트</string>
+    <string name="info_usb_mode">USB 모드</string>
+    <string name="info_firmware">펌웨어</string>
+    <string name="info_est_output">예상 출력</string>
+    <string name="info_volume_cap">볼륨 제한</string>
+    <string name="quick_presets_title">빠른 프리셋</string>
+    <string name="action_manage">관리</string>
+    <string name="quick_presets_empty">저장된 프리셋이 없습니다. 프리셋 탭에서 현재 설정을 저장하거나 JSON을 가져오세요.</string>
+    <string name="preset_active_badge">활성</string>
+    <string name="preset_startup_badge">시작</string>
+    <string name="preset_active_button">적용됨</string>
+    <string name="preset_active_desc">활성 프리셋</string>
+
+    <!-- Presets workspace -->
+    <string name="presets_saved_count">로컬 JSON 저장소에 %1$d개 저장됨.</string>
+    <string name="action_import_json">JSON 가져오기</string>
+    <string name="action_export">내보내기</string>
+    <string name="action_apply">적용</string>
+    <string name="presets_empty_title">저장된 프리셋 없음</string>
+    <string name="presets_empty_desc">DAC를 연결해 현재 설정을 저장하거나 기존 Magivant JSON 파일을 가져오세요.</string>
+    <string name="preset_save_title">현재 설정 저장</string>
+    <string name="preset_save_disconnected">현재 레지스터 설정을 저장하려면 먼저 DAC를 연결하세요.</string>
+    <string name="preset_name_label">프리셋 이름</string>
+    <string name="preset_name_placeholder">IEM 로우 게인</string>
+    <string name="preset_name_empty_error">프리셋 이름을 입력하세요.</string>
+    <string name="action_save_preset">프리셋 저장</string>
+    <string name="preset_selected_title">선택된 프리셋</string>
+    <string name="info_volume">볼륨</string>
+    <string name="info_balance">밸런스</string>
+    <string name="info_filter">필터</string>
+    <string name="action_delete_preset">%1$s 삭제</string>
+
     <!-- Language & Settings -->
     <string name="settings_title">설정</string>
     <string name="settings_subtitle">언어, 테마 색상, 안전 볼륨 제한, 단축키 및 Linux USB 접근.</string>
+    <string name="settings_color_palette">색상 팔레트</string>
+    <string name="settings_color_palette_desc">DE/WM 또는 선택한 시드 색상과 동기화되는 동적 Material 3 팔레트.</string>
+    <string name="palette_system_detected">시스템 (%1$s, %2$s)</string>
+    <string name="palette_system_fallback">시스템 (기본 대체)</string>
+    <string name="palette_system_dynamic">시스템 동적</string>
+    <string name="palette_custom">사용자 지정</string>
+    <string name="settings_theme_mode">테마 모드</string>
+    <string name="mode_system">시스템</string>
+    <string name="mode_light">라이트</string>
+    <string name="mode_dark">다크</string>
+    <string name="settings_banner_section">배너</string>
+    <string name="settings_header_banner">헤더 배너</string>
+    <string name="settings_banner_custom_desc">사용자 지정 이미지 활성 (%1$s). 최대 20 MB의 PNG, JPG, GIF, WebP, BMP, TIFF, ICO 지원.</string>
+    <string name="settings_banner_default_desc">기본 Leteciel Magivant 배너. 미리보기를 클릭하거나 사용자 지정 이미지, GIF, WebP를 선택하세요.</string>
+    <string name="action_choose_image_gif">이미지 / GIF 선택</string>
+    <string name="action_reset_default">기본값으로 재설정</string>
+    <string name="settings_volume_startup_section">볼륨 제한 및 시작</string>
+    <string name="settings_max_volume_limit">최대 볼륨 제한</string>
+    <string name="settings_shortcuts_section">키보드 단축키</string>
+    <string name="shortcut_refresh_dac">DAC 상태 새로고침</string>
+    <string name="shortcut_dismiss_error">오류 배너 닫기</string>
     <string name="language_section">언어</string>
     <string name="language_title">앱 언어</string>
     <string name="language_system">시스템 기본값</string>
     <string name="language_system_summary">기기 언어 설정을 자동으로 따릅니다</string>
     <string name="interface_scale">인터페이스 크기</string>
 
+    <!-- Palette color names -->
+    <string name="color_blue">파랑</string>
+    <string name="color_red">빨강</string>
+    <string name="color_green">초록</string>
+    <string name="color_purple">보라</string>
+    <string name="color_orange">주황</string>
+    <string name="color_teal">청록</string>
+    <string name="color_pink">분홍</string>
+    <string name="color_sakura">사쿠라</string>
+    <string name="color_indigo">남색</string>
+    <string name="color_cyan">시안</string>
+    <string name="color_amber">호박색</string>
+    <string name="color_deep_purple">진보라</string>
+    <string name="color_brown">갈색</string>
+    <string name="color_yellow">노랑</string>
+    <string name="color_blue_grey">청회색</string>
+
+    <!-- Error banner -->
+    <string name="action_retry">다시 시도</string>
+    <string name="action_scan">검색</string>
+    <string name="action_dismiss">닫기</string>
+
     <!-- Cropper -->
     <string name="crop_banner_title">배너 자르기</string>
     <string name="crop_apply">적용</string>
     <string name="crop_cancel">취소</string>
+    <string name="crop_reset">자르기 재설정</string>
     <string name="crop_hint_free">모서리나 가장자리를 자유롭게 드래그</string>
     <string name="crop_hint_locked_desktop">드래그하여 이동 · 스크롤로 확대/축소 · 더블 클릭</string>
+    <string name="crop_tab_ratio">비율</string>
+    <string name="crop_tab_rotate">회전</string>
+    <string name="crop_tab_scale">배율</string>
+    <string name="crop_aspect_free">자유</string>
+    <string name="crop_aspect_original">원본</string>
+    <string name="crop_rotate_left">-90° 회전</string>
+    <string name="crop_rotate_right">+90° 회전</string>
+    <string name="crop_zoom_out">축소</string>
+    <string name="crop_zoom_in">확대</string>
+
+    <!-- File picker titles -->
+    <string name="picker_select_banner">Magivant DAC 배너 선택</string>
+    <string name="picker_import_preset">Magivant 프리셋 가져오기</string>
+    <string name="picker_export_preset">Magivant 프리셋 내보내기</string>
 
     <!-- About -->
     <string name="about_title">정보</string>

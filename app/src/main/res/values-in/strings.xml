@@ -4,6 +4,60 @@
     <string name="tab_settings">Pengaturan</string>
     <string name="tab_about">Tentang</string>
 
+    <!-- Top bar & status -->
+    <string name="action_refresh_dac">Segarkan pengaturan DAC</string>
+    <string name="action_disconnect">Putuskan</string>
+    <string name="action_scan_connect">Pindai dan hubungkan</string>
+    <string name="status_scanning">Memindai…</string>
+    <string name="status_syncing">Menyinkronkan…</string>
+    <string name="status_disconnected">Terputus</string>
+    <string name="status_unknown">Tidak diketahui</string>
+    <string name="status_updating">Memperbarui…</string>
+    <string name="action_switch_light">Ganti ke tema terang</string>
+    <string name="action_switch_dark">Ganti ke tema gelap</string>
+
+    <!-- DAC workspace & disconnected state -->
+    <string name="dac_controls_title">Kontrol DAC</string>
+    <string name="dac_controls_subtitle">Atur atenuasi hardware, keseimbangan kanal, dan pemrosesan.</string>
+    <string name="dac_searching_title">Mencari Magivant DAC…</string>
+    <string name="dac_disconnected_title">Magivant DAC belum terhubung</string>
+    <string name="dac_searching_desc">Membaca deskriptor perangkat dan register hardware.</string>
+    <string name="dac_disconnected_desc">Colokkan Leteciel Magivant USB DAC Anda lalu pindai untuk memuat kontrol volume, keseimbangan, gain, filter, dan LED.</string>
+    <string name="presets_count_button">Preset (%1$d)</string>
+    <string name="info_supported_usb_ids">ID USB didukung</string>
+    <string name="info_max_volume_cap">Batas volume maks.</string>
+    <string name="info_startup_preset">Preset awal</string>
+    <string name="startup_keep_hardware">Pertahankan status hardware</string>
+    <string name="linux_usb_access_title">Akses USB Linux</string>
+    <string name="linux_usb_access_short_desc">Memerlukan 70-magivant-dac.rules (melalui linux/install-udev-rule.sh). Sambungkan ulang DAC setelah memasang.</string>
+    <string name="linux_usb_rule_title">Aturan izin udev</string>
+    <string name="linux_usb_access_full_desc">Pasang linux/70-magivant-dac.rules melalui linux/install-udev-rule.sh, lalu sambungkan ulang DAC. Pemutaran audio tetap dikelola oleh ALSA, PipeWire, atau PulseAudio.</string>
+
+    <!-- Volume, balance & hardware processing -->
+    <string name="section_volume_balance">Volume &amp; Keseimbangan Kanal</string>
+    <string name="volume_title_format">Volume (%1$d / %2$d)</string>
+    <string name="action_mute">Bisukan</string>
+    <string name="channel_trim_title">Trim Kanal L / R</string>
+    <string name="action_center_zero_db">Tengah (0 dB)</string>
+    <string name="action_left_bias">Bias Kiri</string>
+    <string name="action_right_bias">Bias Kanan</string>
+    <string name="section_hardware_processing">Pemrosesan hardware</string>
+    <string name="setting_gain">Gain</string>
+    <string name="gain_low_full">Gain rendah (1.0 Vrms)</string>
+    <string name="gain_high_full">Gain tinggi (2.0 Vrms)</string>
+    <string name="gain_low_short">Rendah</string>
+    <string name="gain_high_short">Tinggi</string>
+    <string name="gain_low_label">Gain rendah</string>
+    <string name="gain_high_label">Gain tinggi</string>
+    <string name="gain_low_compact">Rendah (1.0 Vrms)</string>
+    <string name="gain_high_compact">Tinggi (2.0 Vrms)</string>
+    <string name="setting_digital_filter">Filter digital</string>
+    <string name="filter_fast_low_latency">Cepat · latensi rendah</string>
+    <string name="filter_fast_phase_comp">Cepat · kompensasi fase</string>
+    <string name="filter_slow_low_latency">Lambat · latensi rendah</string>
+    <string name="filter_slow_phase_comp">Lambat · kompensasi fase</string>
+    <string name="filter_nos">Non-oversampling</string>
+
     <!-- Indicator LED modes -->
     <string name="indicator_led">Indikator LED</string>
     <string name="led_mode_on">Nyala</string>
@@ -13,21 +67,113 @@
     <string name="led_mode_off_volatile_desc">Nonaktif sementara - reset saat daya dicabut</string>
     <string name="led_mode_off_persistent_desc">Nonaktif permanen - disimpan ke memori hardware</string>
 
+    <!-- Signal status & quick presets -->
+    <string name="signal_status_title">Status sinyal</string>
+    <string name="info_sample_rate">Sample rate</string>
+    <string name="info_usb_mode">Mode USB</string>
+    <string name="info_firmware">Firmware</string>
+    <string name="info_est_output">Est. output</string>
+    <string name="info_volume_cap">Batas volume</string>
+    <string name="quick_presets_title">Preset cepat</string>
+    <string name="action_manage">Kelola</string>
+    <string name="quick_presets_empty">Belum ada preset. Buka Preset untuk menyimpan konfigurasi saat ini atau impor JSON.</string>
+    <string name="preset_active_badge">AKTIF</string>
+    <string name="preset_startup_badge">AWAL</string>
+    <string name="preset_active_button">Aktif</string>
+    <string name="preset_active_desc">Preset aktif</string>
+
+    <!-- Presets workspace -->
+    <string name="presets_saved_count">%1$d tersimpan di penyimpanan JSON lokal.</string>
+    <string name="action_import_json">Impor JSON</string>
+    <string name="action_export">Ekspor</string>
+    <string name="action_apply">Terapkan</string>
+    <string name="presets_empty_title">Belum ada preset tersimpan</string>
+    <string name="presets_empty_desc">Hubungkan DAC untuk menyimpan pengaturan saat ini, atau impor file JSON Magivant yang ada.</string>
+    <string name="preset_save_title">Simpan pengaturan saat ini</string>
+    <string name="preset_save_disconnected">Hubungkan DAC sebelum menyimpan pengaturan register saat ini.</string>
+    <string name="preset_name_label">Nama preset</string>
+    <string name="preset_name_placeholder">IEM Gain Rendah</string>
+    <string name="preset_name_empty_error">Masukkan nama untuk preset ini.</string>
+    <string name="action_save_preset">Simpan preset</string>
+    <string name="preset_selected_title">Preset dipilih</string>
+    <string name="info_volume">Volume</string>
+    <string name="info_balance">Keseimbangan</string>
+    <string name="info_filter">Filter</string>
+    <string name="action_delete_preset">Hapus %1$s</string>
+
     <!-- Language & Settings -->
     <string name="settings_title">Pengaturan</string>
     <string name="settings_subtitle">Bahasa, palet tema, batas volume aman, pintasan, dan akses USB Linux.</string>
+    <string name="settings_color_palette">Palet warna</string>
+    <string name="settings_color_palette_desc">Palet Material 3 dinamis yang disinkronkan dengan DE/WM atau warna pilihan Anda.</string>
+    <string name="palette_system_detected">Sistem (%1$s, %2$s)</string>
+    <string name="palette_system_fallback">Sistem (Fallback bawaan)</string>
+    <string name="palette_system_dynamic">Dinamis Sistem</string>
+    <string name="palette_custom">Kustom</string>
+    <string name="settings_theme_mode">Mode tema</string>
+    <string name="mode_system">Sistem</string>
+    <string name="mode_light">Terang</string>
+    <string name="mode_dark">Gelap</string>
+    <string name="settings_banner_section">Banner</string>
+    <string name="settings_header_banner">Banner header</string>
+    <string name="settings_banner_custom_desc">Gambar kustom aktif (%1$s). Mendukung PNG, JPG, GIF, WebP, BMP, TIFF, dan ICO hingga 20 MB.</string>
+    <string name="settings_banner_default_desc">Banner bawaan Leteciel Magivant. Klik pratinjau atau pilih gambar kustom, GIF animasi, atau WebP.</string>
+    <string name="action_choose_image_gif">Pilih gambar / GIF</string>
+    <string name="action_reset_default">Reset bawaan</string>
+    <string name="settings_volume_startup_section">Batas volume &amp; awal</string>
+    <string name="settings_max_volume_limit">Batas volume maksimum</string>
+    <string name="settings_shortcuts_section">Pintasan keyboard</string>
+    <string name="shortcut_refresh_dac">Segarkan status DAC</string>
+    <string name="shortcut_dismiss_error">Tutup banner error</string>
     <string name="language_section">Bahasa</string>
     <string name="language_title">Bahasa aplikasi</string>
     <string name="language_system">Ikuti sistem</string>
     <string name="language_system_summary">Menyesuaikan bahasa perangkat secara otomatis</string>
     <string name="interface_scale">Skala Antarmuka</string>
 
+    <!-- Palette color names -->
+    <string name="color_blue">Biru</string>
+    <string name="color_red">Merah</string>
+    <string name="color_green">Hijau</string>
+    <string name="color_purple">Ungu</string>
+    <string name="color_orange">Oranye</string>
+    <string name="color_teal">Toska</string>
+    <string name="color_pink">Merah Muda</string>
+    <string name="color_sakura">Sakura</string>
+    <string name="color_indigo">Indigo</string>
+    <string name="color_cyan">Sian</string>
+    <string name="color_amber">Kuning Sawo</string>
+    <string name="color_deep_purple">Ungu Tua</string>
+    <string name="color_brown">Cokelat</string>
+    <string name="color_yellow">Kuning</string>
+    <string name="color_blue_grey">Abu-abu Biru</string>
+
+    <!-- Error banner -->
+    <string name="action_retry">Coba lagi</string>
+    <string name="action_scan">Pindai</string>
+    <string name="action_dismiss">Tutup</string>
+
     <!-- Cropper -->
     <string name="crop_banner_title">Potong banner</string>
     <string name="crop_apply">Terapkan</string>
     <string name="crop_cancel">Batal potong</string>
+    <string name="crop_reset">Reset potongan</string>
     <string name="crop_hint_free">Tarik sudut atau sisi secara bebas</string>
     <string name="crop_hint_locked_desktop">Geser untuk pindah · Scroll untuk zoom · Klik ganda</string>
+    <string name="crop_tab_ratio">Rasio</string>
+    <string name="crop_tab_rotate">Putar</string>
+    <string name="crop_tab_scale">Skala</string>
+    <string name="crop_aspect_free">Bebas</string>
+    <string name="crop_aspect_original">Asli</string>
+    <string name="crop_rotate_left">Putar -90°</string>
+    <string name="crop_rotate_right">Putar +90°</string>
+    <string name="crop_zoom_out">Perkecil</string>
+    <string name="crop_zoom_in">Perbesar</string>
+
+    <!-- File picker titles -->
+    <string name="picker_select_banner">Pilih banner Magivant DAC</string>
+    <string name="picker_import_preset">Impor preset Magivant</string>
+    <string name="picker_export_preset">Ekspor preset Magivant</string>
 
     <!-- About -->
     <string name="about_title">Tentang</string>

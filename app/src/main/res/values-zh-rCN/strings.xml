@@ -4,6 +4,60 @@
     <string name="tab_settings">设置</string>
     <string name="tab_about">关于</string>
 
+    <!-- Top bar & status -->
+    <string name="action_refresh_dac">刷新 DAC 设置</string>
+    <string name="action_disconnect">断开连接</string>
+    <string name="action_scan_connect">扫描并连接</string>
+    <string name="status_scanning">正在扫描…</string>
+    <string name="status_syncing">正在同步…</string>
+    <string name="status_disconnected">未连接</string>
+    <string name="status_unknown">未知</string>
+    <string name="status_updating">正在更新…</string>
+    <string name="action_switch_light">切换至浅色主题</string>
+    <string name="action_switch_dark">切换至深色主题</string>
+
+    <!-- DAC workspace & disconnected state -->
+    <string name="dac_controls_title">DAC 控制</string>
+    <string name="dac_controls_subtitle">调整硬件衰减、声道平衡与数字处理。</string>
+    <string name="dac_searching_title">正在查找 Magivant DAC…</string>
+    <string name="dac_disconnected_title">未连接 Magivant DAC</string>
+    <string name="dac_searching_desc">正在读取设备描述符与硬件寄存器。</string>
+    <string name="dac_disconnected_desc">插入 Leteciel Magivant USB DAC 并扫描以加载音量、声道平衡、增益、滤波器和 LED 控制。</string>
+    <string name="presets_count_button">预设 (%1$d)</string>
+    <string name="info_supported_usb_ids">支持的 USB ID</string>
+    <string name="info_max_volume_cap">最大音量上限</string>
+    <string name="info_startup_preset">启动预设</string>
+    <string name="startup_keep_hardware">保持硬件状态</string>
+    <string name="linux_usb_access_title">Linux USB 访问</string>
+    <string name="linux_usb_access_short_desc">需要 70-magivant-dac.rules（通过 linux/install-udev-rule.sh 安装）。安装后请重新连接 DAC。</string>
+    <string name="linux_usb_rule_title">udev 权限规则</string>
+    <string name="linux_usb_access_full_desc">通过 linux/install-udev-rule.sh 安装 linux/70-magivant-dac.rules，然后重新连接 DAC。音频播放仍由 ALSA、PipeWire 或 PulseAudio 管理。</string>
+
+    <!-- Volume, balance & hardware processing -->
+    <string name="section_volume_balance">音量与声道平衡</string>
+    <string name="volume_title_format">音量 (%1$d / %2$d)</string>
+    <string name="action_mute">静音</string>
+    <string name="channel_trim_title">L / R 声道微调</string>
+    <string name="action_center_zero_db">居中 (0 dB)</string>
+    <string name="action_left_bias">左偏</string>
+    <string name="action_right_bias">右偏</string>
+    <string name="section_hardware_processing">硬件处理</string>
+    <string name="setting_gain">增益</string>
+    <string name="gain_low_full">低增益 (1.0 Vrms)</string>
+    <string name="gain_high_full">高增益 (2.0 Vrms)</string>
+    <string name="gain_low_short">低</string>
+    <string name="gain_high_short">高</string>
+    <string name="gain_low_label">低增益</string>
+    <string name="gain_high_label">高增益</string>
+    <string name="gain_low_compact">低 (1.0 Vrms)</string>
+    <string name="gain_high_compact">高 (2.0 Vrms)</string>
+    <string name="setting_digital_filter">数字滤波器</string>
+    <string name="filter_fast_low_latency">快速 · 低延迟</string>
+    <string name="filter_fast_phase_comp">快速 · 相位补偿</string>
+    <string name="filter_slow_low_latency">慢速 · 低延迟</string>
+    <string name="filter_slow_phase_comp">慢速 · 相位补偿</string>
+    <string name="filter_nos">无过采样 (NOS)</string>
+
     <!-- Indicator LED modes -->
     <string name="indicator_led">LED 指示灯</string>
     <string name="led_mode_on">开启</string>
@@ -13,21 +67,113 @@
     <string name="led_mode_off_volatile_desc">临时关闭 - 重新通电后恢复</string>
     <string name="led_mode_off_persistent_desc">永久关闭 - 已保存到硬件内存</string>
 
+    <!-- Signal status & quick presets -->
+    <string name="signal_status_title">信号状态</string>
+    <string name="info_sample_rate">采样率</string>
+    <string name="info_usb_mode">USB 模式</string>
+    <string name="info_firmware">固件</string>
+    <string name="info_est_output">预估输出</string>
+    <string name="info_volume_cap">音量上限</string>
+    <string name="quick_presets_title">快捷预设</string>
+    <string name="action_manage">管理</string>
+    <string name="quick_presets_empty">尚未保存任何预设。打开预设页面保存当前配置或导入 JSON。</string>
+    <string name="preset_active_badge">当前</string>
+    <string name="preset_startup_badge">启动</string>
+    <string name="preset_active_button">已应用</string>
+    <string name="preset_active_desc">当前预设</string>
+
+    <!-- Presets workspace -->
+    <string name="presets_saved_count">本地 JSON 存储已保存 %1$d 个。</string>
+    <string name="action_import_json">导入 JSON</string>
+    <string name="action_export">导出</string>
+    <string name="action_apply">应用</string>
+    <string name="presets_empty_title">没有已保存的预设</string>
+    <string name="presets_empty_desc">连接 DAC 以保存当前设置，或导入现有的 Magivant JSON 文件。</string>
+    <string name="preset_save_title">保存当前设置</string>
+    <string name="preset_save_disconnected">保存当前寄存器设置前请先连接 DAC。</string>
+    <string name="preset_name_label">预设名称</string>
+    <string name="preset_name_placeholder">耳塞低增益</string>
+    <string name="preset_name_empty_error">请输入此预设的名称。</string>
+    <string name="action_save_preset">保存预设</string>
+    <string name="preset_selected_title">已选预设</string>
+    <string name="info_volume">音量</string>
+    <string name="info_balance">平衡</string>
+    <string name="info_filter">滤波器</string>
+    <string name="action_delete_preset">删除 %1$s</string>
+
     <!-- Language & Settings -->
     <string name="settings_title">设置</string>
     <string name="settings_subtitle">语言、主题配色、安全音量上限、快捷键及 Linux USB 访问。</string>
+    <string name="settings_color_palette">调色板</string>
+    <string name="settings_color_palette_desc">与 DE/WM 或所选主色同步的动态 Material 3 调色板。</string>
+    <string name="palette_system_detected">系统 (%1$s, %2$s)</string>
+    <string name="palette_system_fallback">系统（默认回退）</string>
+    <string name="palette_system_dynamic">系统动态</string>
+    <string name="palette_custom">自定义</string>
+    <string name="settings_theme_mode">主题模式</string>
+    <string name="mode_system">系统</string>
+    <string name="mode_light">浅色</string>
+    <string name="mode_dark">深色</string>
+    <string name="settings_banner_section">横幅</string>
+    <string name="settings_header_banner">顶部横幅</string>
+    <string name="settings_banner_custom_desc">已启用自定义图片 (%1$s)。支持最大 20 MB 的 PNG、JPG、GIF、WebP、BMP、TIFF 和 ICO。</string>
+    <string name="settings_banner_default_desc">默认 Leteciel Magivant 横幅。点击预览或选择自定义图片、动图 GIF 或 WebP。</string>
+    <string name="action_choose_image_gif">选择图片 / GIF</string>
+    <string name="action_reset_default">恢复默认</string>
+    <string name="settings_volume_startup_section">音量上限与启动</string>
+    <string name="settings_max_volume_limit">最大音量限制</string>
+    <string name="settings_shortcuts_section">键盘快捷键</string>
+    <string name="shortcut_refresh_dac">刷新 DAC 状态</string>
+    <string name="shortcut_dismiss_error">关闭错误横幅</string>
     <string name="language_section">语言</string>
     <string name="language_title">应用语言</string>
     <string name="language_system">跟随系统</string>
     <string name="language_system_summary">自动跟随设备语言设置</string>
     <string name="interface_scale">界面缩放</string>
 
+    <!-- Palette color names -->
+    <string name="color_blue">蓝色</string>
+    <string name="color_red">红色</string>
+    <string name="color_green">绿色</string>
+    <string name="color_purple">紫色</string>
+    <string name="color_orange">橙色</string>
+    <string name="color_teal">蓝绿</string>
+    <string name="color_pink">粉色</string>
+    <string name="color_sakura">樱粉</string>
+    <string name="color_indigo">靛蓝</string>
+    <string name="color_cyan">青色</string>
+    <string name="color_amber">琥珀</string>
+    <string name="color_deep_purple">深紫</string>
+    <string name="color_brown">棕色</string>
+    <string name="color_yellow">黄色</string>
+    <string name="color_blue_grey">蓝灰</string>
+
+    <!-- Error banner -->
+    <string name="action_retry">重试</string>
+    <string name="action_scan">扫描</string>
+    <string name="action_dismiss">关闭</string>
+
     <!-- Cropper -->
     <string name="crop_banner_title">裁剪横幅</string>
     <string name="crop_apply">应用</string>
     <string name="crop_cancel">取消裁剪</string>
+    <string name="crop_reset">重置裁剪</string>
     <string name="crop_hint_free">自由拖动四角或边缘调整</string>
     <string name="crop_hint_locked_desktop">拖动平移 · 滚轮缩放 · 双击重置</string>
+    <string name="crop_tab_ratio">比例</string>
+    <string name="crop_tab_rotate">旋转</string>
+    <string name="crop_tab_scale">缩放</string>
+    <string name="crop_aspect_free">自由</string>
+    <string name="crop_aspect_original">原始</string>
+    <string name="crop_rotate_left">旋转 -90°</string>
+    <string name="crop_rotate_right">旋转 +90°</string>
+    <string name="crop_zoom_out">缩小</string>
+    <string name="crop_zoom_in">放大</string>
+
+    <!-- File picker titles -->
+    <string name="picker_select_banner">选择 Magivant DAC 横幅</string>
+    <string name="picker_import_preset">导入 Magivant 预设</string>
+    <string name="picker_export_preset">导出 Magivant 预设</string>
 
     <!-- About -->
     <string name="about_title">关于</string>

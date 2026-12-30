@@ -4,6 +4,60 @@
     <string name="tab_settings">Configurações</string>
     <string name="tab_about">Sobre</string>
 
+    <!-- Top bar & status -->
+    <string name="action_refresh_dac">Atualizar ajustes do DAC</string>
+    <string name="action_disconnect">Desconectar</string>
+    <string name="action_scan_connect">Buscar e conectar</string>
+    <string name="status_scanning">Buscando…</string>
+    <string name="status_syncing">Sincronizando…</string>
+    <string name="status_disconnected">Desconectado</string>
+    <string name="status_unknown">Desconhecido</string>
+    <string name="status_updating">Atualizando…</string>
+    <string name="action_switch_light">Mudar para tema claro</string>
+    <string name="action_switch_dark">Mudar para tema escuro</string>
+
+    <!-- DAC workspace & disconnected state -->
+    <string name="dac_controls_title">Controles do DAC</string>
+    <string name="dac_controls_subtitle">Ajuste atenuação de hardware, balanço de canais e processamento.</string>
+    <string name="dac_searching_title">Procurando Magivant DAC…</string>
+    <string name="dac_disconnected_title">Nenhum Magivant DAC conectado</string>
+    <string name="dac_searching_desc">Lendo descritores do dispositivo e registradores de hardware.</string>
+    <string name="dac_disconnected_desc">Conecte seu Leteciel Magivant USB DAC e busque para carregar controles de volume, balanço, ganho, filtro e LED.</string>
+    <string name="presets_count_button">Predefinições (%1$d)</string>
+    <string name="info_supported_usb_ids">IDs USB compatíveis</string>
+    <string name="info_max_volume_cap">Limite máx. de volume</string>
+    <string name="info_startup_preset">Predefinição inicial</string>
+    <string name="startup_keep_hardware">Manter estado do hardware</string>
+    <string name="linux_usb_access_title">Acesso USB no Linux</string>
+    <string name="linux_usb_access_short_desc">Requer 70-magivant-dac.rules (via linux/install-udev-rule.sh). Reconecte o DAC após instalar.</string>
+    <string name="linux_usb_rule_title">Regra de permissão udev</string>
+    <string name="linux_usb_access_full_desc">Instale linux/70-magivant-dac.rules via linux/install-udev-rule.sh e reconecte o DAC. A reprodução de áudio continua gerenciada por ALSA, PipeWire ou PulseAudio.</string>
+
+    <!-- Volume, balance & hardware processing -->
+    <string name="section_volume_balance">Volume e balanço de canais</string>
+    <string name="volume_title_format">Volume (%1$d / %2$d)</string>
+    <string name="action_mute">Silenciar</string>
+    <string name="channel_trim_title">Ajuste de canais E / D</string>
+    <string name="action_center_zero_db">Centro (0 dB)</string>
+    <string name="action_left_bias">Esquerda</string>
+    <string name="action_right_bias">Direita</string>
+    <string name="section_hardware_processing">Processamento de hardware</string>
+    <string name="setting_gain">Ganho</string>
+    <string name="gain_low_full">Ganho baixo (1.0 Vrms)</string>
+    <string name="gain_high_full">Ganho alto (2.0 Vrms)</string>
+    <string name="gain_low_short">Baixo</string>
+    <string name="gain_high_short">Alto</string>
+    <string name="gain_low_label">Ganho baixo</string>
+    <string name="gain_high_label">Ganho alto</string>
+    <string name="gain_low_compact">Baixo (1.0 Vrms)</string>
+    <string name="gain_high_compact">Alto (2.0 Vrms)</string>
+    <string name="setting_digital_filter">Filtro digital</string>
+    <string name="filter_fast_low_latency">Rápido · baixa latência</string>
+    <string name="filter_fast_phase_comp">Rápido · fase compensada</string>
+    <string name="filter_slow_low_latency">Lento · baixa latência</string>
+    <string name="filter_slow_phase_comp">Lento · fase compensada</string>
+    <string name="filter_nos">Sem oversampling (NOS)</string>
+
     <!-- Indicator LED modes -->
     <string name="indicator_led">LED indicador</string>
     <string name="led_mode_on">Ligado</string>
@@ -13,21 +67,113 @@
     <string name="led_mode_off_volatile_desc">Desativado temporário - redefine ao reconectar</string>
     <string name="led_mode_off_persistent_desc">Desativado permanente - salvo na memória do hardware</string>
 
+    <!-- Signal status & quick presets -->
+    <string name="signal_status_title">Status do sinal</string>
+    <string name="info_sample_rate">Taxa de amostragem</string>
+    <string name="info_usb_mode">Modo USB</string>
+    <string name="info_firmware">Firmware</string>
+    <string name="info_est_output">Saída est.</string>
+    <string name="info_volume_cap">Limite volume</string>
+    <string name="quick_presets_title">Predefinições rápidas</string>
+    <string name="action_manage">Gerenciar</string>
+    <string name="quick_presets_empty">Nenhuma predefinição salva. Abra Predefinições para salvar sua configuração ou importar JSON.</string>
+    <string name="preset_active_badge">ATIVA</string>
+    <string name="preset_startup_badge">INÍCIO</string>
+    <string name="preset_active_button">Ativa</string>
+    <string name="preset_active_desc">Predefinição ativa</string>
+
+    <!-- Presets workspace -->
+    <string name="presets_saved_count">%1$d salva(s) no armazenamento JSON local.</string>
+    <string name="action_import_json">Importar JSON</string>
+    <string name="action_export">Exportar</string>
+    <string name="action_apply">Aplicar</string>
+    <string name="presets_empty_title">Nenhuma predefinição salva</string>
+    <string name="presets_empty_desc">Conecte o DAC para salvar os ajustes atuais ou importe um arquivo JSON do Magivant.</string>
+    <string name="preset_save_title">Salvar ajustes atuais</string>
+    <string name="preset_save_disconnected">Conecte o DAC antes de salvar os registradores atuais.</string>
+    <string name="preset_name_label">Nome da predefinição</string>
+    <string name="preset_name_placeholder">IEM ganho baixo</string>
+    <string name="preset_name_empty_error">Digite um nome para esta predefinição.</string>
+    <string name="action_save_preset">Salvar predefinição</string>
+    <string name="preset_selected_title">Predefinição selecionada</string>
+    <string name="info_volume">Volume</string>
+    <string name="info_balance">Balanço</string>
+    <string name="info_filter">Filtro</string>
+    <string name="action_delete_preset">Excluir %1$s</string>
+
     <!-- Language & Settings -->
     <string name="settings_title">Configurações</string>
     <string name="settings_subtitle">Idioma, paleta de tema, limite de volume seguro, atalhos e acesso USB no Linux.</string>
+    <string name="settings_color_palette">Paleta de cores</string>
+    <string name="settings_color_palette_desc">Paleta Material 3 dinâmica sincronizada com seu DE/WM ou cor selecionada.</string>
+    <string name="palette_system_detected">Sistema (%1$s, %2$s)</string>
+    <string name="palette_system_fallback">Sistema (padrão)</string>
+    <string name="palette_system_dynamic">Dinâmico do sistema</string>
+    <string name="palette_custom">Personalizado</string>
+    <string name="settings_theme_mode">Modo de tema</string>
+    <string name="mode_system">Sistema</string>
+    <string name="mode_light">Claro</string>
+    <string name="mode_dark">Escuro</string>
+    <string name="settings_banner_section">Banner</string>
+    <string name="settings_header_banner">Banner do cabeçalho</string>
+    <string name="settings_banner_custom_desc">Imagem personalizada ativa (%1$s). Compatível com PNG, JPG, GIF, WebP, BMP, TIFF e ICO até 20 MB.</string>
+    <string name="settings_banner_default_desc">Banner padrão Leteciel Magivant. Clique na prévia ou escolha uma imagem, GIF animado ou WebP.</string>
+    <string name="action_choose_image_gif">Escolher imagem / GIF</string>
+    <string name="action_reset_default">Restaurar padrão</string>
+    <string name="settings_volume_startup_section">Limite de volume e início</string>
+    <string name="settings_max_volume_limit">Limite máximo de volume</string>
+    <string name="settings_shortcuts_section">Atalhos de teclado</string>
+    <string name="shortcut_refresh_dac">Atualizar estado do DAC</string>
+    <string name="shortcut_dismiss_error">Fechar aviso de erro</string>
     <string name="language_section">Idioma</string>
     <string name="language_title">Idioma do app</string>
     <string name="language_system">Padrão do sistema</string>
     <string name="language_system_summary">Seguir o idioma do dispositivo automaticamente</string>
     <string name="interface_scale">Escala da interface</string>
 
+    <!-- Palette color names -->
+    <string name="color_blue">Azul</string>
+    <string name="color_red">Vermelho</string>
+    <string name="color_green">Verde</string>
+    <string name="color_purple">Roxo</string>
+    <string name="color_orange">Laranja</string>
+    <string name="color_teal">Verde-azulado</string>
+    <string name="color_pink">Rosa</string>
+    <string name="color_sakura">Sakura</string>
+    <string name="color_indigo">Índigo</string>
+    <string name="color_cyan">Ciano</string>
+    <string name="color_amber">Âmbar</string>
+    <string name="color_deep_purple">Roxo escuro</string>
+    <string name="color_brown">Marrom</string>
+    <string name="color_yellow">Amarelo</string>
+    <string name="color_blue_grey">Cinza-azulado</string>
+
+    <!-- Error banner -->
+    <string name="action_retry">Tentar novamente</string>
+    <string name="action_scan">Buscar</string>
+    <string name="action_dismiss">Fechar</string>
+
     <!-- Cropper -->
     <string name="crop_banner_title">Recortar banner</string>
     <string name="crop_apply">Aplicar</string>
     <string name="crop_cancel">Cancelar recorte</string>
+    <string name="crop_reset">Redefinir recorte</string>
     <string name="crop_hint_free">Arraste cantos ou bordas livremente</string>
     <string name="crop_hint_locked_desktop">Arraste para mover · Role para zoom · Clique duplo</string>
+    <string name="crop_tab_ratio">Proporção</string>
+    <string name="crop_tab_rotate">Girar</string>
+    <string name="crop_tab_scale">Escala</string>
+    <string name="crop_aspect_free">Livre</string>
+    <string name="crop_aspect_original">Original</string>
+    <string name="crop_rotate_left">Girar -90°</string>
+    <string name="crop_rotate_right">Girar +90°</string>
+    <string name="crop_zoom_out">Diminuir zoom</string>
+    <string name="crop_zoom_in">Aumentar zoom</string>
+
+    <!-- File picker titles -->
+    <string name="picker_select_banner">Selecionar banner do Magivant DAC</string>
+    <string name="picker_import_preset">Importar predefinição Magivant</string>
+    <string name="picker_export_preset">Exportar predefinição Magivant</string>
 
     <!-- About -->
     <string name="about_title">Sobre</string>

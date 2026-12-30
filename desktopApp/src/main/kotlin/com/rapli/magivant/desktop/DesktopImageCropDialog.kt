@@ -97,10 +97,10 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private enum class DesktopCropTab(val label: String, val icon: ImageVector) {
-    RATIO("Ratio", Icons.Filled.AspectRatio),
-    ROTATE("Rotate", Icons.Filled.Tune),
-    SCALE("Scale", Icons.Filled.ZoomIn)
+private enum class DesktopCropTab(val labelKey: String, val icon: ImageVector) {
+    RATIO("crop_tab_ratio", Icons.Filled.AspectRatio),
+    ROTATE("crop_tab_rotate", Icons.Filled.Tune),
+    SCALE("crop_tab_scale", Icons.Filled.ZoomIn)
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -263,7 +263,7 @@ fun DesktopImageCropDialog(
                         },
                         modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
                     ) {
-                        Icon(Icons.Filled.RestartAlt, contentDescription = "Reset crop")
+                        Icon(Icons.Filled.RestartAlt, contentDescription = strings.get("crop_reset"))
                     }
                     Spacer(Modifier.width(6.dp))
                     Button(
@@ -578,7 +578,7 @@ fun DesktopImageCropDialog(
                                                     )
                                                 },
                                                 shape = RoundedCornerShape(12.dp),
-                                                label = { Text(preset.label) },
+                                                label = { Text(strings.cropAspectLabel(preset)) },
                                                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
                                             )
                                         }
@@ -615,7 +615,7 @@ fun DesktopImageCropDialog(
                                                 },
                                                 modifier = Modifier.size(34.dp).pointerHoverIcon(PointerIcon.Hand)
                                             ) {
-                                                Icon(Icons.AutoMirrored.Filled.RotateLeft, contentDescription = "Rotate -90°", modifier = Modifier.size(20.dp))
+                                                Icon(Icons.AutoMirrored.Filled.RotateLeft, contentDescription = strings.get("crop_rotate_left"), modifier = Modifier.size(20.dp))
                                             }
                                             TextButton(
                                                 enabled = !isSaving && abs(cropState.fineRotationDegrees) > 0.05f,
@@ -645,7 +645,7 @@ fun DesktopImageCropDialog(
                                                 },
                                                 modifier = Modifier.size(34.dp).pointerHoverIcon(PointerIcon.Hand)
                                             ) {
-                                                Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = "Rotate +90°", modifier = Modifier.size(20.dp))
+                                                Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = strings.get("crop_rotate_right"), modifier = Modifier.size(20.dp))
                                             }
                                         }
                                     }
@@ -698,7 +698,7 @@ fun DesktopImageCropDialog(
                                                 },
                                                 modifier = Modifier.size(34.dp).pointerHoverIcon(PointerIcon.Hand)
                                             ) {
-                                                Icon(Icons.Filled.Remove, contentDescription = "Zoom out", modifier = Modifier.size(20.dp))
+                                                Icon(Icons.Filled.Remove, contentDescription = strings.get("crop_zoom_out"), modifier = Modifier.size(20.dp))
                                             }
                                             IconButton(
                                                 enabled = !isSaving && cropState.zoom < ImageCropMath.MAX_ZOOM - 0.01f,
@@ -712,7 +712,7 @@ fun DesktopImageCropDialog(
                                                 },
                                                 modifier = Modifier.size(34.dp).pointerHoverIcon(PointerIcon.Hand)
                                             ) {
-                                                Icon(Icons.Filled.Add, contentDescription = "Zoom in", modifier = Modifier.size(20.dp))
+                                                Icon(Icons.Filled.Add, contentDescription = strings.get("crop_zoom_in"), modifier = Modifier.size(20.dp))
                                             }
                                         }
                                     }
@@ -764,7 +764,7 @@ fun DesktopImageCropDialog(
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    text = tab.label,
+                                    text = strings.get(tab.labelKey),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                     color = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant

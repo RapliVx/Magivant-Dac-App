@@ -4,6 +4,60 @@
     <string name="tab_settings">設定</string>
     <string name="tab_about">アプリ情報</string>
 
+    <!-- Top bar & status -->
+    <string name="action_refresh_dac">DAC設定を更新</string>
+    <string name="action_disconnect">切断</string>
+    <string name="action_scan_connect">スキャンして接続</string>
+    <string name="status_scanning">スキャン中…</string>
+    <string name="status_syncing">同期中…</string>
+    <string name="status_disconnected">未接続</string>
+    <string name="status_unknown">不明</string>
+    <string name="status_updating">更新中…</string>
+    <string name="action_switch_light">ライトテーマに切替</string>
+    <string name="action_switch_dark">ダークテーマに切替</string>
+
+    <!-- DAC workspace & disconnected state -->
+    <string name="dac_controls_title">DACコントロール</string>
+    <string name="dac_controls_subtitle">ハードウェア音量減衰、左右バランス、処理を管理します。</string>
+    <string name="dac_searching_title">Magivant DACを検索中…</string>
+    <string name="dac_disconnected_title">Magivant DACが接続されていません</string>
+    <string name="dac_searching_desc">デバイス記述子とハードウェアレジスタを読み込んでいます。</string>
+    <string name="dac_disconnected_desc">Leteciel Magivant USB DACを接続し、スキャンして音量、バランス、ゲイン、フィルター、LED操作を読み込んでください。</string>
+    <string name="presets_count_button">プリセット (%1$d)</string>
+    <string name="info_supported_usb_ids">対応USB ID</string>
+    <string name="info_max_volume_cap">最大音量上限</string>
+    <string name="info_startup_preset">起動時プリセット</string>
+    <string name="startup_keep_hardware">現在の状態を維持</string>
+    <string name="linux_usb_access_title">Linux USBアクセス</string>
+    <string name="linux_usb_access_short_desc">70-magivant-dac.rules（linux/install-udev-rule.sh経由）が必要です。インストール後にDACを再接続してください。</string>
+    <string name="linux_usb_rule_title">udev権限ルール</string>
+    <string name="linux_usb_access_full_desc">linux/install-udev-rule.shでlinux/70-magivant-dac.rulesをインストールし、DACを再接続してください。音声再生はALSA、PipeWire、PulseAudioが管理します。</string>
+
+    <!-- Volume, balance & hardware processing -->
+    <string name="section_volume_balance">音量とチャンネルバランス</string>
+    <string name="volume_title_format">音量 (%1$d / %2$d)</string>
+    <string name="action_mute">ミュート</string>
+    <string name="channel_trim_title">L / R バランス調整</string>
+    <string name="action_center_zero_db">中央 (0 dB)</string>
+    <string name="action_left_bias">左寄り</string>
+    <string name="action_right_bias">右寄り</string>
+    <string name="section_hardware_processing">ハードウェア処理</string>
+    <string name="setting_gain">ゲイン</string>
+    <string name="gain_low_full">ローゲイン (1.0 Vrms)</string>
+    <string name="gain_high_full">ハイゲイン (2.0 Vrms)</string>
+    <string name="gain_low_short">ロー</string>
+    <string name="gain_high_short">ハイ</string>
+    <string name="gain_low_label">ローゲイン</string>
+    <string name="gain_high_label">ハイゲイン</string>
+    <string name="gain_low_compact">ロー (1.0 Vrms)</string>
+    <string name="gain_high_compact">ハイ (2.0 Vrms)</string>
+    <string name="setting_digital_filter">デジタルフィルター</string>
+    <string name="filter_fast_low_latency">Fast · 低遅延</string>
+    <string name="filter_fast_phase_comp">Fast · 位相補償</string>
+    <string name="filter_slow_low_latency">Slow · 低遅延</string>
+    <string name="filter_slow_phase_comp">Slow · 位相補償</string>
+    <string name="filter_nos">ノンオーバーサンプリング</string>
+
     <!-- Indicator LED modes -->
     <string name="indicator_led">LEDインジケーター</string>
     <string name="led_mode_on">点灯</string>
@@ -13,21 +67,113 @@
     <string name="led_mode_off_volatile_desc">一時無効 - 再接続すると元に戻ります</string>
     <string name="led_mode_off_persistent_desc">永続無効 - ハードウェアメモリに保存されます</string>
 
+    <!-- Signal status & quick presets -->
+    <string name="signal_status_title">信号ステータス</string>
+    <string name="info_sample_rate">サンプルレート</string>
+    <string name="info_usb_mode">USBモード</string>
+    <string name="info_firmware">ファームウェア</string>
+    <string name="info_est_output">推定出力</string>
+    <string name="info_volume_cap">音量上限</string>
+    <string name="quick_presets_title">クイックプリセット</string>
+    <string name="action_manage">管理</string>
+    <string name="quick_presets_empty">プリセットがありません。プリセットタブで現在の設定を保存またはJSONをインポートできます。</string>
+    <string name="preset_active_badge">適用中</string>
+    <string name="preset_startup_badge">起動時</string>
+    <string name="preset_active_button">適用中</string>
+    <string name="preset_active_desc">適用中のプリセット</string>
+
+    <!-- Presets workspace -->
+    <string name="presets_saved_count">%1$d 件をローカルJSONに保存済み。</string>
+    <string name="action_import_json">JSON読込</string>
+    <string name="action_export">書出</string>
+    <string name="action_apply">適用</string>
+    <string name="presets_empty_title">保存されたプリセットはありません</string>
+    <string name="presets_empty_desc">DACを接続して現在の設定を保存するか、既存のMagivant JSONファイルを読み込んでください。</string>
+    <string name="preset_save_title">現在の設定を保存</string>
+    <string name="preset_save_disconnected">現在のレジスタ設定を保存する前にDACを接続してください。</string>
+    <string name="preset_name_label">プリセット名</string>
+    <string name="preset_name_placeholder">IEM ローゲイン</string>
+    <string name="preset_name_empty_error">プリセット名を入力してください。</string>
+    <string name="action_save_preset">プリセットを保存</string>
+    <string name="preset_selected_title">選択中のプリセット</string>
+    <string name="info_volume">音量</string>
+    <string name="info_balance">バランス</string>
+    <string name="info_filter">フィルター</string>
+    <string name="action_delete_preset">%1$s を削除</string>
+
     <!-- Language & Settings -->
     <string name="settings_title">設定</string>
     <string name="settings_subtitle">言語、テーマパレット、安全音量上限、ショートカット、Linux USBアクセス。</string>
+    <string name="settings_color_palette">カラーパレット</string>
+    <string name="settings_color_palette_desc">DE/WMまたは選択したシードカラーと同期する動的Material 3パレット。</string>
+    <string name="palette_system_detected">システム (%1$s, %2$s)</string>
+    <string name="palette_system_fallback">システム（既定）</string>
+    <string name="palette_system_dynamic">システム動的</string>
+    <string name="palette_custom">カスタム</string>
+    <string name="settings_theme_mode">テーマモード</string>
+    <string name="mode_system">システム</string>
+    <string name="mode_light">ライト</string>
+    <string name="mode_dark">ダーク</string>
+    <string name="settings_banner_section">バナー</string>
+    <string name="settings_header_banner">ヘッダーバナー</string>
+    <string name="settings_banner_custom_desc">カスタム画像が有効です (%1$s)。20 MB以下のPNG、JPG、GIF、WebP、BMP、TIFF、ICOに対応。</string>
+    <string name="settings_banner_default_desc">既定のLeteciel Magivantバナー。プレビューをクリックしてカスタム画像やGIF、WebPを選択できます。</string>
+    <string name="action_choose_image_gif">画像 / GIFを選択</string>
+    <string name="action_reset_default">既定に戻す</string>
+    <string name="settings_volume_startup_section">音量上限と起動時設定</string>
+    <string name="settings_max_volume_limit">最大音量上限</string>
+    <string name="settings_shortcuts_section">キーボードショートカット</string>
+    <string name="shortcut_refresh_dac">DAC状態を更新</string>
+    <string name="shortcut_dismiss_error">エラーバナーを閉じる</string>
     <string name="language_section">言語</string>
     <string name="language_title">アプリの言語</string>
     <string name="language_system">システムの既定</string>
     <string name="language_system_summary">デバイスの言語設定に自動で従います</string>
     <string name="interface_scale">表示スケール</string>
 
+    <!-- Palette color names -->
+    <string name="color_blue">ブルー</string>
+    <string name="color_red">レッド</string>
+    <string name="color_green">グリーン</string>
+    <string name="color_purple">パープル</string>
+    <string name="color_orange">オレンジ</string>
+    <string name="color_teal">ティール</string>
+    <string name="color_pink">ピンク</string>
+    <string name="color_sakura">サクラ</string>
+    <string name="color_indigo">インディゴ</string>
+    <string name="color_cyan">シアン</string>
+    <string name="color_amber">アンバー</string>
+    <string name="color_deep_purple">ディープパープル</string>
+    <string name="color_brown">ブラウン</string>
+    <string name="color_yellow">イエロー</string>
+    <string name="color_blue_grey">ブルーグレー</string>
+
+    <!-- Error banner -->
+    <string name="action_retry">再試行</string>
+    <string name="action_scan">スキャン</string>
+    <string name="action_dismiss">閉じる</string>
+
     <!-- Cropper -->
     <string name="crop_banner_title">バナーを切り抜き</string>
     <string name="crop_apply">適用</string>
     <string name="crop_cancel">キャンセル</string>
+    <string name="crop_reset">切り抜きをリセット</string>
     <string name="crop_hint_free">角や辺をドラッグして自由に調整</string>
     <string name="crop_hint_locked_desktop">ドラッグで移動 · スクロールで拡大縮小 · ダブルクリック</string>
+    <string name="crop_tab_ratio">比率</string>
+    <string name="crop_tab_rotate">回転</string>
+    <string name="crop_tab_scale">拡大縮小</string>
+    <string name="crop_aspect_free">自由</string>
+    <string name="crop_aspect_original">元画像</string>
+    <string name="crop_rotate_left">-90°回転</string>
+    <string name="crop_rotate_right">+90°回転</string>
+    <string name="crop_zoom_out">縮小</string>
+    <string name="crop_zoom_in">拡大</string>
+
+    <!-- File picker titles -->
+    <string name="picker_select_banner">Magivant DACバナーを選択</string>
+    <string name="picker_import_preset">Magivantプリセットを読込</string>
+    <string name="picker_export_preset">Magivantプリセットを書出</string>
 
     <!-- About -->
     <string name="about_title">アプリ情報</string>

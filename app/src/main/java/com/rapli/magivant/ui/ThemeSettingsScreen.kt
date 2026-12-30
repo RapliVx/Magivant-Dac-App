@@ -100,6 +100,7 @@ import com.rapli.magivant.R
 import com.rapli.magivant.i18n.AppLanguage
 import com.rapli.magivant.ui.theme.AppSettings
 import com.rapli.magivant.ui.theme.ColorMode
+import com.rapli.magivant.ui.theme.LocalSystemLocales
 import com.rapli.magivant.ui.theme.keyColorOptions
 import com.rapli.magivant.ui.util.clearCustomHeaderImage
 import com.rapli.magivant.ui.util.decodeHeaderBitmapForCrop
@@ -134,7 +135,7 @@ fun MagivantSettingsScreen(
     onReportError: (String) -> Unit,
     onScrollabilityChanged: (Boolean, Boolean) -> Unit = { _, _ -> }
 ) {
-    val systemLocale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
+    val systemLocales = LocalSystemLocales.current
     val listScrollState = rememberScrollState()
     val minOverflowPx = with(LocalDensity.current) { 96.dp.roundToPx() }
     val canScroll by remember(listScrollState, minOverflowPx) {
@@ -451,7 +452,7 @@ fun MagivantSettingsScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         val languageOptions = AppLanguage.entries
-        val resolvedSystem = AppLanguage.resolve(AppLanguage.SYSTEM, systemLocale)
+        val resolvedSystem = AppLanguage.resolve(AppLanguage.SYSTEM, systemLocales)
         val systemLabel = "${stringResource(R.string.language_system)} (${resolvedSystem.nativeName})"
         val languageLabels = languageOptions.map { option ->
             when (option) {

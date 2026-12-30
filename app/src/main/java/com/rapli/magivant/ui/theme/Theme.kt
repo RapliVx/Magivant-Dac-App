@@ -3,6 +3,7 @@ package com.rapli.magivant.ui.theme
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -15,6 +16,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -27,6 +29,8 @@ import com.materialkolor.rememberDynamicColorScheme
 import com.rapli.magivant.i18n.AppLanguage
 import com.rapli.magivant.ui.util.getHeaderImage
 import java.util.Locale
+
+val LocalSystemLocales = staticCompositionLocalOf<List<Locale>> { emptyList() }
 
 enum class ColorMode(val value: Int) {
     SYSTEM(3),
@@ -140,6 +144,10 @@ fun MAGIVANTDACTheme(
 
     val baseConfig = LocalConfiguration.current
     val baseResources = LocalResources.current
+    val systemLocales = remember(baseConfig) {
+        val locales = Resources.getSystem().configuration.locales
+        List(locales.size()) { index -> locales[index] }
+    }
     val localizedConfig = remember(baseConfig, currentAppSettings.language) {
         if (currentAppSettings.language == AppLanguage.SYSTEM) {
             baseConfig
@@ -166,7 +174,8 @@ fun MAGIVANTDACTheme(
     CompositionLocalProvider(
         LocalConfiguration provides localizedConfig,
         LocalContext provides localizedContext,
-        LocalResources provides localizedResources
+        LocalResources provides localizedResources,
+        LocalSystemLocales provides systemLocales
     ) {
         MaterialExpressiveTheme(
             colorScheme = animatedColorScheme,

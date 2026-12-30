@@ -41,6 +41,31 @@ class AppLanguageTest {
     }
 
     @Test
+    fun resolveUsesFirstMatchingLanguageInSystemLocaleList() {
+        assertEquals(
+            AppLanguage.INDONESIAN,
+            AppLanguage.resolve(
+                AppLanguage.SYSTEM,
+                listOf(Locale.forLanguageTag("nl-NL"), Locale.forLanguageTag("id-ID"), Locale.forLanguageTag("en-US"))
+            )
+        )
+        assertEquals(
+            AppLanguage.JAPANESE,
+            AppLanguage.resolve(
+                AppLanguage.SYSTEM,
+                listOf(Locale.forLanguageTag("sv-SE"), Locale.forLanguageTag("ja-JP"))
+            )
+        )
+        assertEquals(
+            AppLanguage.ENGLISH,
+            AppLanguage.resolve(
+                AppLanguage.SYSTEM,
+                listOf(Locale.forLanguageTag("nl-NL"))
+            )
+        )
+    }
+
+    @Test
     fun androidResDirsAreDefinedForAllEntries() {
         assertEquals("values", AppLanguage.ENGLISH.androidResDir)
         assertEquals("values-in", AppLanguage.INDONESIAN.androidResDir)
