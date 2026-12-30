@@ -32,9 +32,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
@@ -80,7 +82,8 @@ enum class MagivantTab(
 ) {
     HOME("DAC", Icons.Filled.GraphicEq, Icons.Outlined.GraphicEq),
     PRESETS("Presets", Icons.Filled.Tune, Icons.Outlined.Tune),
-    SETTINGS("Settings", Icons.Filled.Palette, Icons.Outlined.Palette)
+    SETTINGS("Settings", Icons.Filled.Palette, Icons.Outlined.Palette),
+    ABOUT("About", Icons.Filled.Info, Icons.Outlined.Info)
 }
 
 @Composable

@@ -10,8 +10,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -22,8 +21,13 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import java.awt.Dimension
+import java.io.File
 import java.util.prefs.Preferences
-import javax.imageio.ImageIO
+
+private data class PendingDesktopCrop(
+    val sourceFile: File,
+    val previewBitmap: ImageBitmap
+)
 
 fun main() = application {
     val controller = remember { DesktopDacController() }
@@ -31,9 +35,12 @@ fun main() = application {
     val settings = remember { Preferences.userRoot().node("com/rapli/magivant-dac") }
     var themeSettings by remember { mutableStateOf(DesktopThemePreferences.load(settings)) }
     var customBannerPath by remember { mutableStateOf(bannerStorage.getBannerPath()) }
+    var pendingCrop by remember { mutableStateOf<PendingDesktopCrop?>(null) }
+    var isSavingCrop by remember { mutableStateOf(false) }
     var currentPage by remember { mutableStateOf(DesktopPage.DAC) }
     val appScope = rememberCoroutineScope()
-    val appIcon = remember { loadWindowIcon() }
+    val appLogoVector = remember { loadMagivantLogoVector() }
+    val appIcon = remember { loadMagivantWindowIconPainter() }
 
     DisposableEffect(controller) {
         onDispose { controller.close() }
@@ -46,6 +53,7 @@ fun main() = application {
         state = rememberWindowState(width = 1280.dp, height = 820.dp),
         onPreviewKeyEvent = { event ->
             if (event.type != KeyEventType.KeyDown) return@Window false
+            if (pendingCrop != null) return@Window false
             when {
                 event.isCtrlPressed && event.key == Key.One -> {
                     currentPage = DesktopPage.DAC
@@ -57,6 +65,10 @@ fun main() = application {
                 }
                 event.isCtrlPressed && event.key == Key.Three -> {
                     currentPage = DesktopPage.SETTINGS
+                    true
+                }
+                event.isCtrlPressed && event.key == Key.Four -> {
+                    currentPage = DesktopPage.ABOUT
                     true
                 }
                 event.isCtrlPressed && event.key == Key.R -> {
@@ -102,9 +114,17 @@ fun main() = application {
                 customBannerPath = customBannerPath,
                 onSelectBannerFile = { file ->
                     appScope.launch {
-                        runCatching { bannerStorage.saveBanner(file) }
-                            .onSuccess { savedPath -> customBannerPath = savedPath }
-                            .onFailure { err -> controller.reportError(err.message ?: "Cannot save banner image.") }
+                        runCatching {
+                            if (isAnimatedImageFile(file)) {
+                                customBannerPath = bannerStorage.saveBanner(file)
+                            } else {
+                                val preview = decodeBannerForCrop(file)
+                                    ?: error("Unsupported or unreadable image file.")
+                                pendingCrop = PendingDesktopCrop(sourceFile = file, previewBitmap = preview)
+                            }
+                        }.onFailure { err ->
+                            controller.reportError(err.message ?: "Cannot open banner image.")
+                        }
                     }
                 },
                 onClearBanner = {
@@ -114,17 +134,32 @@ fun main() = application {
                             .onFailure { err -> controller.reportError(err.message ?: "Cannot reset banner image.") }
                     }
                 },
+                appLogo = appLogoVector,
                 modifier = Modifier.fillMaxSize()
             )
+
+            pendingCrop?.let { crop ->
+                DesktopImageCropDialog(
+                    sourceBitmap = crop.previewBitmap,
+                    isSaving = isSavingCrop,
+                    onDismiss = {
+                        if (!isSavingCrop) pendingCrop = null
+                    },
+                    onConfirm = { transformState ->
+                        appScope.launch {
+                            isSavingCrop = true
+                            try {
+                                customBannerPath = bannerStorage.saveCroppedBanner(crop.sourceFile, transformState)
+                                pendingCrop = null
+                            } catch (err: Exception) {
+                                controller.reportError(err.message ?: "Cannot crop banner image.")
+                            } finally {
+                                isSavingCrop = false
+                            }
+                        }
+                    }
+                )
+            }
         }
     }
 }
-
-private fun loadWindowIcon(): BitmapPainter? = runCatching {
-    val stream = Thread.currentThread().contextClassLoader.getResourceAsStream("magivant-dac.png")
-        ?: return null
-    stream.use { input ->
-        val buffered = ImageIO.read(input) ?: return null
-        BitmapPainter(buffered.toComposeImageBitmap())
-    }
-}.getOrNull()

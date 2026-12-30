@@ -59,6 +59,7 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
@@ -68,6 +69,7 @@ import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.UsbOff
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.Check
@@ -92,7 +94,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -121,10 +125,7 @@ import com.rapli.magivant.ui.DacPreset
 import com.rapli.magivant.ui.DacUiState
 import com.rapli.magivant.usb.Cs43198Spec
 import com.rapli.magivant.usb.DacVolume
-import java.awt.FileDialog as AwtFileDialog
-import java.awt.Frame
 import java.io.File
-import java.io.FilenameFilter
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -140,7 +141,8 @@ enum class DesktopPage(
 ) {
     DAC("DAC controls", "DAC", Icons.Filled.GraphicEq, Icons.Outlined.GraphicEq),
     PRESETS("Presets", "Presets", Icons.Filled.Tune, Icons.Outlined.Tune),
-    SETTINGS("Settings", "Settings", Icons.Filled.Palette, Icons.Outlined.Palette)
+    SETTINGS("Settings", "Settings", Icons.Filled.Palette, Icons.Outlined.Palette),
+    ABOUT("About", "About", Icons.Filled.Info, Icons.Outlined.Info)
 }
 
 @Composable
@@ -155,6 +157,7 @@ fun DesktopApp(
     customBannerPath: String?,
     onSelectBannerFile: (File) -> Unit,
     onClearBanner: () -> Unit,
+    appLogo: ImageVector? = null,
     modifier: Modifier = Modifier
 ) {
     val state by controller.uiState.collectAsState()
@@ -179,6 +182,7 @@ fun DesktopApp(
     Column(modifier.background(outerChromeColor)) {
         TopChromeBar(
             state = state,
+            appLogo = appLogo,
             onConnect = controller::connect,
             onDisconnect = controller::disconnect,
             onRefresh = controller::refresh
@@ -267,6 +271,7 @@ fun DesktopApp(
                                 onUpdateVolumeLimit = controller::setMaxVolumeLimit,
                                 onSetStartupPreset = controller::setStartupPreset
                             )
+                            DesktopPage.ABOUT -> AboutWorkspace(appLogo = appLogo)
                         }
                     }
                 }
@@ -278,6 +283,7 @@ fun DesktopApp(
 @Composable
 private fun TopChromeBar(
     state: DacUiState,
+    appLogo: ImageVector?,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
     onRefresh: () -> Unit
@@ -296,17 +302,31 @@ private fun TopChromeBar(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(11.dp),
                 color = cs.primaryContainer,
                 modifier = Modifier.size(36.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Filled.GraphicEq,
-                        contentDescription = null,
-                        tint = cs.onPrimaryContainer,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    if (appLogo != null) {
+                        Icon(
+                            imageVector = appLogo,
+                            contentDescription = "Leteciel Magivant Logo",
+                            tint = cs.onPrimaryContainer,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    scaleX = 1.45f
+                                    scaleY = 1.45f
+                                }
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Filled.GraphicEq,
+                            contentDescription = null,
+                            tint = cs.onPrimaryContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
             Text(
@@ -1193,6 +1213,7 @@ private fun PresetsWorkspace(
 ) {
     val cs = MaterialTheme.colorScheme
     val themeMeta = LocalDesktopThemeMeta.current
+    val pickerScope = rememberCoroutineScope()
     val primaryPaneColor = if (themeMeta.isAmoled) Color.Black else if (themeMeta.isDark) cs.surface else cs.surfaceContainerLowest
     val companionPaneColor = cs.surfaceContainerLow
 
@@ -1249,8 +1270,12 @@ private fun PresetsWorkspace(
                                 canApply = state.hasDeviceState && !state.isSyncing,
                                 onApply = { onApplyPreset(preset) },
                                 onExport = {
-                                    chooseJsonFile("Export Magivant preset", AwtFileDialog.SAVE)?.let { file ->
-                                        onExportPreset(file.withJsonExtension(), preset)
+                                    pickerScope.launch {
+                                        DesktopFilePicker.pickPresetToExport(
+                                            suggestedName = "${preset.name.replace(Regex("[^A-Za-z0-9._-]"), "_")}.json"
+                                        )?.let { file ->
+                                            onExportPreset(file.withJsonExtension(), preset)
+                                        }
                                     }
                                 }
                             )
@@ -1399,6 +1424,7 @@ private fun PresetListContent(
     onExportPreset: (File, DacPreset) -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
+    val pickerScope = rememberCoroutineScope()
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -1407,7 +1433,11 @@ private fun PresetListContent(
         PaneHeader("Presets", "${presets.size} saved in local JSON storage.")
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             OutlinedButton(
-                onClick = { chooseJsonFile("Import Magivant preset", AwtFileDialog.LOAD)?.let(onImportPreset) },
+                onClick = {
+                    pickerScope.launch {
+                        DesktopFilePicker.pickPresetToImport()?.let(onImportPreset)
+                    }
+                },
                 shape = DesktopConnectedShapes.horizontalButtonShape(0, 2),
                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
             ) {
@@ -1419,8 +1449,12 @@ private fun PresetListContent(
                 onClick = {
                     val target = selectedPreset ?: presets.singleOrNull()
                     if (target != null) {
-                        chooseJsonFile("Export Magivant preset", AwtFileDialog.SAVE)?.let { file ->
-                            onExportPreset(file.withJsonExtension(), target)
+                        pickerScope.launch {
+                            DesktopFilePicker.pickPresetToExport(
+                                suggestedName = "${target.name.replace(Regex("[^A-Za-z0-9._-]"), "_")}.json"
+                            )?.let { file ->
+                                onExportPreset(file.withJsonExtension(), target)
+                            }
                         }
                     }
                 },
@@ -1548,6 +1582,7 @@ private fun SettingsWorkspace(
 ) {
     val cs = MaterialTheme.colorScheme
     val themeMeta = LocalDesktopThemeMeta.current
+    val pickerScope = rememberCoroutineScope()
     val primaryPaneColor = if (themeMeta.isAmoled) Color.Black else if (themeMeta.isDark) cs.surface else cs.surfaceContainerLowest
     var limit by remember(state.maxVolumeIndex) { mutableFloatStateOf(state.maxVolumeIndex.toFloat()) }
     val limitDb = Cs43198Spec.formatDbFs(DacVolume.registerValues[limit.roundToInt().coerceIn(10, 60)])
@@ -1711,7 +1746,11 @@ private fun SettingsWorkspace(
                             DesktopBannerCard(
                                 customBannerPath = customBannerPath,
                                 modifier = Modifier.width(240.dp).height(135.dp),
-                                onClick = { chooseImageFile("Select Magivant DAC banner")?.let(onSelectBannerFile) }
+                                onClick = {
+                                    pickerScope.launch {
+                                        DesktopFilePicker.pickBannerImage()?.let(onSelectBannerFile)
+                                    }
+                                }
                             )
                             Column(
                                 modifier = Modifier.weight(1f),
@@ -1725,16 +1764,20 @@ private fun SettingsWorkspace(
                                 )
                                 Text(
                                     text = if (customBannerPath != null) {
-                                        "Custom image active (${File(customBannerPath).name}). Supports PNG, JPG, GIF, BMP, and WebP up to 20 MB."
+                                        "Custom image active (${File(customBannerPath).name}). Supports PNG, JPG, GIF, WebP, BMP, TIFF, and ICO up to 20 MB."
                                     } else {
-                                        "Default Leteciel Magivant banner. Click the preview or choose a custom image or animated GIF."
+                                        "Default Leteciel Magivant banner. Click the preview or choose a custom image, animated GIF, or WebP."
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = cs.onSurfaceVariant
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                     FilledTonalButton(
-                                        onClick = { chooseImageFile("Select Magivant DAC banner")?.let(onSelectBannerFile) },
+                                        onClick = {
+                                            pickerScope.launch {
+                                                DesktopFilePicker.pickBannerImage()?.let(onSelectBannerFile)
+                                            }
+                                        },
                                         shape = DesktopConnectedShapes.horizontalButtonShape(0, 2),
                                         modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
                                     ) {
@@ -1834,6 +1877,7 @@ private fun KeyboardShortcutsList(
                 InfoRow("DAC controls", "Ctrl + 1")
                 InfoRow("Presets", "Ctrl + 2")
                 InfoRow("Settings", "Ctrl + 3")
+                InfoRow("About", "Ctrl + 4")
                 InfoRow("Refresh DAC state", "Ctrl + R")
                 InfoRow("Dismiss error banner", "Esc")
             }
@@ -1984,7 +2028,7 @@ private fun DesktopColorButton(
 }
 
 @Composable
-private fun RoundedPane(
+internal fun RoundedPane(
     color: Color,
     isPrimary: Boolean = true,
     modifier: Modifier = Modifier,
@@ -2007,7 +2051,7 @@ private fun RoundedPane(
 }
 
 @Composable
-private fun PaneHeader(title: String, subtitle: String) {
+internal fun PaneHeader(title: String, subtitle: String) {
     val cs = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
@@ -2162,28 +2206,6 @@ private fun ErrorBanner(
             }
         }
     }
-}
-
-private fun chooseImageFile(title: String): File? {
-    val dialog = AwtFileDialog(null as Frame?, title, AwtFileDialog.LOAD).apply {
-        isMultipleMode = false
-        filenameFilter = FilenameFilter { _, name ->
-            val ext = name.substringAfterLast('.', missingDelimiterValue = "").lowercase()
-            ext in DesktopBannerStorage.supportedExtensions
-        }
-    }
-    dialog.isVisible = true
-    return dialog.file?.let { File(dialog.directory ?: ".", it) }
-}
-
-private fun chooseJsonFile(title: String, mode: Int): File? {
-    val dialog = AwtFileDialog(null as Frame?, title, mode).apply {
-        isMultipleMode = false
-        filenameFilter = FilenameFilter { _, name -> name.endsWith(".json", ignoreCase = true) }
-        if (mode == AwtFileDialog.SAVE) file = "preset.json"
-    }
-    dialog.isVisible = true
-    return dialog.file?.let { File(dialog.directory ?: ".", it) }
 }
 
 private fun File.withJsonExtension(): File =

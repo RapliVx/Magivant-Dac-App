@@ -86,8 +86,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -95,6 +97,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -281,6 +284,28 @@ fun MagivantScreen(
                     titleContentColor = cs.onSurface,
                     actionIconContentColor = cs.onSurfaceVariant
                 ),
+                navigationIcon = {
+                    Box(
+                        modifier = Modifier
+                            .padding(start = 12.dp, end = 4.dp)
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(cs.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_launcher_foreground),
+                            contentDescription = "Leteciel Magivant Logo",
+                            tint = cs.onPrimaryContainer,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    scaleX = 1.45f
+                                    scaleY = 1.45f
+                                }
+                        )
+                    }
+                },
                 title = {
                     Column {
                         Text(
@@ -288,6 +313,7 @@ fun MagivantScreen(
                                 MagivantTab.HOME -> "Magivant DAC"
                                 MagivantTab.PRESETS -> "Presets"
                                 MagivantTab.SETTINGS -> "Settings"
+                                MagivantTab.ABOUT -> "About"
                             },
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
@@ -514,6 +540,14 @@ fun MagivantScreen(
                                 }
                             )
                         }
+                        MagivantTab.ABOUT -> {
+                            MagivantAboutScreen(
+                                bottomInnerPadding = bottomPadding,
+                                onScrollabilityChanged = { canScroll, isAtTop ->
+                                    onTabScrollabilityChanged(tab, canScroll, isAtTop)
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -718,6 +752,22 @@ private fun MagivantHomeScreen(
     }
 }
 
+internal object MagivantImageLoader {
+    @Volatile
+    private var instance: ImageLoader? = null
+
+    fun get(context: Context): ImageLoader {
+        return instance ?: synchronized(this) {
+            instance ?: ImageLoader.Builder(context.applicationContext)
+                .components {
+                    add(ImageDecoderDecoder.Factory())
+                }
+                .build()
+                .also { instance = it }
+        }
+    }
+}
+
 @Composable
 private fun MagivantStatusBanner(
     uiState: DacUiState,
@@ -727,13 +777,7 @@ private fun MagivantStatusBanner(
 ) {
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
-    val imageLoader = remember {
-        ImageLoader.Builder(context)
-            .components {
-                add(ImageDecoderDecoder.Factory())
-            }
-            .build()
-    }
+    val imageLoader = remember(context) { MagivantImageLoader.get(context) }
 
     // Always use secondaryContainer for the primary status card so Light Mode retains rich accent color.
     val statusContainerColor = cs.secondaryContainer
