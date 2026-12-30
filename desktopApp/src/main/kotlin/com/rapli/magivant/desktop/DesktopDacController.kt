@@ -2,10 +2,12 @@ package com.rapli.magivant.desktop
 
 import com.rapli.magivant.ui.DacPreset
 import com.rapli.magivant.ui.DacUiState
+import com.rapli.magivant.ui.PresetCodec
 import com.rapli.magivant.ui.PresetStore
 import com.rapli.magivant.usb.Cs43198Spec
 import com.rapli.magivant.usb.DacVolume
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
@@ -23,15 +26,20 @@ import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.io.IOException
 import java.util.prefs.Preferences
+import kotlin.coroutines.coroutineContext
 import kotlin.math.abs
 
 class DesktopDacController(
-    private val transport: LinuxDacTransport = LinuxDacTransport(),
+    private val transport: DesktopDacTransport = LinuxDacTransport(),
     private val presetStore: PresetStore = PresetStore(presetDirectory()),
-    private val preferences: Preferences = Preferences.userRoot().node("com/rapli/magivant-dac")
+    private val preferences: Preferences = Preferences.userRoot().node("com/rapli/magivant-dac"),
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val pollIntervalMs: Long = 1000L,
+    private val commandDelayMs: Long = 60L
 ) : AutoCloseable {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private val operationMutex = Mutex()
+    private val presetMutex = Mutex()
     private val _uiState = MutableStateFlow(
         DacUiState(
             maxVolumeIndex = preferences.getInt("max_volume_index", 60).coerceIn(10, 60),
@@ -43,19 +51,34 @@ class DesktopDacController(
     private val _presets = MutableStateFlow<List<DacPreset>>(emptyList())
     val presets: StateFlow<List<DacPreset>> = _presets.asStateFlow()
     private val presetLoadJob = scope.launch {
-        runCatching { presetStore.getAllPresets() }
-            .onSuccess { _presets.value = it }
-            .onFailure { showError(it.message ?: "Cannot read saved presets.") }
+        presetMutex.withLock {
+            runCatching { presetStore.getAllPresets() }
+                .onSuccess { _presets.value = it }
+                .onFailure { showError(it.message ?: "Cannot read saved presets.") }
+        }
     }
+
+    @Volatile
     private var activeDevice: ConnectedDac? = null
     private var monitorJob: Job? = null
+    private var volumeJob: Job? = null
+    private var balanceJob: Job? = null
+    private var nextControlRequestId = 0L
+    private var volumeRequestId = 0L
+    private var balanceRequestId = 0L
 
     fun connect() {
         scope.launch {
             presetLoadJob.join()
             operationMutex.withLock {
                 if (_uiState.value.isConnected || _uiState.value.isSyncing) return@withLock
-                _uiState.update { it.copy(isSyncing = true, syncMessage = "Searching for Magivant DAC…", errorMessage = null) }
+                _uiState.update {
+                    it.copy(
+                        isSyncing = true,
+                        syncMessage = "Searching for Magivant DAC...",
+                        errorMessage = null
+                    )
+                }
                 try {
                     val device = transport.connect()
                         ?: throw IOException("No Magivant DAC found. Connect a supported DAC and try again.")
@@ -63,25 +86,34 @@ class DesktopDacController(
                     _uiState.update {
                         it.copy(
                             isConnected = true,
-                            syncMessage = "Reading DAC settings…",
+                            syncMessage = "Reading DAC settings...",
                             bridgeModeText = device.name
                         )
                     }
                     syncHardware(includeFirmware = true)
-                    _uiState.update { it.copy(hasDeviceState = true, isSyncing = false, syncMessage = "") }
-                    val startupPreset = _uiState.value.startupPresetName
-                    _presets.value.firstOrNull { it.name == startupPreset }?.let { applyPreset(it) }
+                    _uiState.update { it.copy(hasDeviceState = true) }
+
+                    val startupPresetName = _uiState.value.startupPresetName
+                    val startupPreset = _presets.value.firstOrNull { it.name == startupPresetName }
+                    if (startupPreset != null) {
+                        _uiState.update { it.copy(syncMessage = "Applying '${startupPreset.name}'...") }
+                        applyPresetLocked(startupPreset)
+                    }
+
+                    _uiState.update { it.copy(isSyncing = false, syncMessage = "") }
                     monitorJob = scope.launch { monitorDevice() }
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
                     activeDevice = null
-                    transport.disconnect()
+                    runCatching { transport.disconnect() }
                     _uiState.update {
                         it.copy(
                             isConnected = false,
                             hasDeviceState = false,
                             isSyncing = false,
+                            isVolumePending = false,
+                            isBalancePending = false,
                             syncMessage = "",
                             errorMessage = error.message ?: "Cannot connect to the DAC."
                         )
@@ -94,9 +126,13 @@ class DesktopDacController(
     fun disconnect() {
         monitorJob?.cancel()
         monitorJob = null
+        volumeJob?.cancel()
+        volumeJob = null
+        balanceJob?.cancel()
+        balanceJob = null
         scope.launch {
             operationMutex.withLock {
-                transport.disconnect()
+                runCatching { transport.disconnect() }
                 activeDevice = null
                 _uiState.update {
                     DacUiState(
@@ -108,24 +144,63 @@ class DesktopDacController(
         }
     }
 
+    fun refresh() {
+        if (!_uiState.value.hasDeviceState || _uiState.value.isSyncing) return
+        scope.launch {
+            operationMutex.withLock {
+                if (!_uiState.value.hasDeviceState || activeDevice == null) return@withLock
+                _uiState.update {
+                    it.copy(
+                        isSyncing = true,
+                        syncMessage = "Refreshing DAC settings...",
+                        errorMessage = null
+                    )
+                }
+                try {
+                    syncHardware(includeFirmware = true)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    showError(error.message ?: "Cannot refresh DAC settings.")
+                } finally {
+                    _uiState.update { it.copy(isSyncing = false, syncMessage = "") }
+                }
+            }
+        }
+    }
+
     private suspend fun monitorDevice() {
-        while (activeDevice != null) {
-            delay(1000)
+        var consecutiveFailures = 0
+        while (activeDevice != null && coroutineContext.isActive) {
+            delay(pollIntervalMs)
             try {
-                operationMutex.withLock { syncHardware() }
+                operationMutex.withLock {
+                    if (activeDevice != null) {
+                        syncHardware()
+                    }
+                }
+                consecutiveFailures = 0
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                activeDevice = null
-                transport.disconnect()
-                _uiState.update {
-                    it.copy(
-                        isConnected = false,
-                        hasDeviceState = false,
-                        isVolumePending = false,
-                        isBalancePending = false,
-                        errorMessage = "The DAC stopped responding: ${error.message}"
-                    )
+                consecutiveFailures++
+                if (consecutiveFailures < MAX_POLL_FAILURES) {
+                    showError("Cannot refresh DAC state: ${error.message}")
+                } else {
+                    activeDevice = null
+                    runCatching { transport.disconnect() }
+                    _uiState.update {
+                        it.copy(
+                            isConnected = false,
+                            hasDeviceState = false,
+                            isSyncing = false,
+                            isVolumePending = false,
+                            isBalancePending = false,
+                            syncMessage = "",
+                            errorMessage = "The DAC stopped responding: ${error.message}"
+                        )
+                    }
+                    return
                 }
             }
         }
@@ -181,30 +256,66 @@ class DesktopDacController(
 
     private suspend fun sendCommand(commandId: Int, value1: Byte, value2: Byte = 0) {
         transport.sendCommand(commandId.toByte(), value1, value2)
-        delay(60)
+        if (commandDelayMs > 0L) delay(commandDelayMs)
     }
 
-    fun setVolume(index: Int) = launchDeviceOperation {
-        val clampedIndex = index.coerceIn(0, _uiState.value.maxVolumeIndex)
-        sendCommand(4, DacVolume.registerValues[clampedIndex].toByte())
-        syncVolume()
-        updateActivePreset()
+    private fun queueControlUpdate(isVolume: Boolean, operation: suspend () -> Unit): Job? {
+        if (!_uiState.value.hasDeviceState) {
+            showError("Connect and sync the DAC first.")
+            return null
+        }
+        val requestId = ++nextControlRequestId
+        if (isVolume) {
+            volumeRequestId = requestId
+            _uiState.update { it.copy(isVolumePending = true) }
+            volumeJob?.cancel()
+        } else {
+            balanceRequestId = requestId
+            _uiState.update { it.copy(isBalancePending = true) }
+            balanceJob?.cancel()
+        }
+        val job = launchDeviceOperation(operation)
+        job.invokeOnCompletion {
+            scope.launch {
+                val latestId = if (isVolume) volumeRequestId else balanceRequestId
+                if (latestId == requestId) {
+                    _uiState.update {
+                        if (isVolume) it.copy(isVolumePending = false) else it.copy(isBalancePending = false)
+                    }
+                }
+            }
+        }
+        if (isVolume) volumeJob = job else balanceJob = job
+        return job
     }
 
-    fun adjustVolumeByHalfDb(stepDelta: Int) = launchDeviceOperation {
-        val state = _uiState.value
-        val raw = DacVolume.limit(state.rawVolumeReg - stepDelta.coerceIn(-1, 1), state.maxVolumeIndex)
-        sendCommand(4, raw.toByte())
-        syncVolume()
-        updateActivePreset()
+    fun setVolume(index: Int) {
+        queueControlUpdate(isVolume = true) {
+            val clampedIndex = index.coerceIn(0, _uiState.value.maxVolumeIndex)
+            sendCommand(4, DacVolume.registerValues[clampedIndex].toByte())
+            syncVolume()
+            updateActivePreset()
+        }
     }
 
-    fun setBalance(balance: Int) = launchDeviceOperation {
-        val safeBalance = balance.coerceIn(-10, 10)
-        val amount = abs(safeBalance).toByte()
-        sendCommand(5, if (safeBalance > 0) amount else 0, if (safeBalance < 0) amount else 0)
-        syncVolume()
-        updateActivePreset()
+    fun adjustVolumeByHalfDb(stepDelta: Int) {
+        launchDeviceOperation {
+            val state = _uiState.value
+            val raw = DacVolume.limit(state.rawVolumeReg - stepDelta.coerceIn(-1, 1), state.maxVolumeIndex)
+            sendCommand(4, raw.toByte())
+            syncVolume()
+            updateActivePreset()
+        }
+    }
+
+    fun setBalance(balance: Int) {
+        queueControlUpdate(isVolume = false) {
+            val safeBalance = balance.coerceIn(-10, 10)
+            val amount = abs(safeBalance).toByte()
+            sendCommand(5, if (safeBalance > 0) amount else 0, if (safeBalance < 0) amount else 0)
+            syncVolume()
+            updateActivePreset()
+        }
     }
 
     fun setGain(isHigh: Boolean) = launchDeviceOperation {
@@ -226,6 +337,7 @@ class DesktopDacController(
         val safeIndex = index.coerceIn(10, 60)
         preferences.putInt("max_volume_index", safeIndex)
         _uiState.update { it.copy(maxVolumeIndex = safeIndex) }
+        volumeJob?.cancel()
         if (_uiState.value.hasDeviceState) {
             launchDeviceOperation {
                 syncVolume()
@@ -243,15 +355,35 @@ class DesktopDacController(
     fun saveCurrentPreset(name: String) {
         val state = _uiState.value
         if (!state.hasDeviceState) return showError("Connect the DAC before saving a preset.")
-        val preset = state.toPreset(name)
+        val preset = try {
+            PresetCodec.validate(state.toPreset(name))
+        } catch (error: Exception) {
+            showError(error.message ?: "Invalid preset.")
+            return
+        }
         launchPresetOperation {
             presetStore.savePreset(preset)
             refreshPresets()
-            _uiState.update { it.copy(activePresetName = preset.name) }
+            if (matchesCurrentState(preset)) {
+                _uiState.update { it.copy(activePresetName = preset.name) }
+            }
         }
     }
 
-    fun applyPreset(preset: DacPreset) = launchDeviceOperation {
+    fun applyPreset(preset: DacPreset) {
+        if (!_uiState.value.hasDeviceState) {
+            showError("Connect and sync the DAC before applying '${preset.name}'.")
+            return
+        }
+        volumeJob?.cancel()
+        balanceJob?.cancel()
+        launchDeviceOperation {
+            applyPresetLocked(preset)
+        }
+    }
+
+    private suspend fun applyPresetLocked(preset: DacPreset) {
+        PresetCodec.validate(preset)
         _uiState.update { it.copy(activePresetName = "") }
         sendCommand(4, 0xFF.toByte())
         val balance = preset.balanceBaseValue.coerceIn(-10, 10)
@@ -264,13 +396,23 @@ class DesktopDacController(
         sendCommand(4, volume.toByte())
         syncHardware()
         val expected = preset.copy(volumeIndex = DacVolume.closestIndex(volume), rawVolumeReg = volume)
-        if (!matchesCurrentState(expected)) throw IOException("The DAC did not confirm every preset setting.")
-        _uiState.update { it.copy(activePresetName = preset.name) }
+        if (!matchesCurrentState(expected)) {
+            throw IOException("The DAC did not confirm every preset setting.")
+        }
+        _uiState.update {
+            it.copy(activePresetName = if (matchesCurrentState(preset)) preset.name else "")
+        }
     }
 
     fun deletePreset(preset: DacPreset) = launchPresetOperation {
         presetStore.deletePreset(preset.name)
-        if (_uiState.value.activePresetName == preset.name) _uiState.update { it.copy(activePresetName = "") }
+        if (_uiState.value.activePresetName == preset.name) {
+            _uiState.update { it.copy(activePresetName = "") }
+        }
+        if (_uiState.value.startupPresetName == preset.name) {
+            preferences.put("startup_preset_name", "")
+            _uiState.update { it.copy(startupPresetName = "") }
+        }
         refreshPresets()
     }
 
@@ -298,30 +440,40 @@ class DesktopDacController(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                _uiState.update { it.copy(activePresetName = "", errorMessage = error.message ?: "DAC command failed.") }
+                _uiState.update {
+                    it.copy(
+                        activePresetName = "",
+                        errorMessage = error.message ?: "DAC command failed."
+                    )
+                }
             }
         }
     }
 
-    private fun launchPresetOperation(operation: suspend () -> Unit) = scope.launch {
-        try {
-            operation()
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            showError(error.message ?: "Cannot update presets.")
+    private fun launchPresetOperation(operation: suspend () -> Unit): Job = scope.launch {
+        presetMutex.withLock {
+            try {
+                operation()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                showError(error.message ?: "Cannot update presets.")
+            }
         }
     }
 
-    private suspend fun refreshPresets() {
+    private fun refreshPresets() {
         _presets.value = presetStore.getAllPresets()
         updateActivePreset()
     }
 
     private fun matchesCurrentState(preset: DacPreset): Boolean {
         val state = _uiState.value
-        return state.rawVolumeReg == preset.volumeRegister && state.balanceBaseValue == preset.balanceBaseValue &&
-            state.isHighGain == preset.isHighGain && state.digitalFilterPos == preset.digitalFilterPos &&
+        return state.hasDeviceState &&
+            state.rawVolumeReg == preset.volumeRegister &&
+            state.balanceBaseValue == preset.balanceBaseValue &&
+            state.isHighGain == preset.isHighGain &&
+            state.digitalFilterPos == preset.digitalFilterPos &&
             state.ledPos == preset.ledPos
     }
 
@@ -336,15 +488,19 @@ class DesktopDacController(
 
     override fun close() {
         monitorJob?.cancel()
+        volumeJob?.cancel()
+        balanceJob?.cancel()
         scope.cancel()
-        runBlocking(Dispatchers.IO) {
-            transport.disconnect()
-            transport.close()
+        runBlocking(ioDispatcher) {
+            runCatching { transport.disconnect() }
+            runCatching { transport.close() }
         }
-        preferences.flush()
+        runCatching { preferences.flush() }
     }
 
     companion object {
+        private const val MAX_POLL_FAILURES = 3
+
         private fun presetDirectory(): File {
             val dataHome = System.getenv("XDG_DATA_HOME")?.takeIf(String::isNotBlank)
                 ?: File(System.getProperty("user.home"), ".local/share").absolutePath

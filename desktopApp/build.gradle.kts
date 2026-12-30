@@ -25,6 +25,7 @@ dependencies {
     }
     runtimeOnly("org.usb4java:libusb4java:${libs.versions.usb4java.get()}:$linuxNativeClassifier")
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 
 kotlin {
@@ -39,7 +40,7 @@ compose.desktop {
             targetFormats(TargetFormat.Deb, TargetFormat.Rpm)
             packageName = "magivant-dac"
             packageVersion = "3.7.0"
-            description = "Magivant DAC 3.7-Dekstop-Expressive"
+            description = "Magivant DAC 3.7-Desktop-Expressive"
             linux {
                 appCategory = "AudioVideo"
                 iconFile.set(project.file("src/main/resources/magivant-dac.png"))

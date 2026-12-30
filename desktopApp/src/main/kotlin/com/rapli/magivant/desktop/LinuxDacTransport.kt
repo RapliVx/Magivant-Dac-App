@@ -23,7 +23,14 @@ data class ConnectedDac(val productId: Int) {
         }
 }
 
-class LinuxDacTransport : AutoCloseable {
+interface DesktopDacTransport : AutoCloseable {
+    suspend fun connect(): ConnectedDac?
+    suspend fun sendCommand(commandId: Byte, value1: Byte, value2: Byte = 0, value3: Byte = 0)
+    suspend fun readData(commandId: Byte): ByteArray
+    suspend fun disconnect()
+}
+
+class LinuxDacTransport : DesktopDacTransport {
     private val context = Context()
     private val transferMutex = Mutex()
     private val initialized = AtomicBoolean(false)
@@ -44,7 +51,7 @@ class LinuxDacTransport : AutoCloseable {
         }
     }
 
-    suspend fun connect(): ConnectedDac? = withContext(Dispatchers.IO) {
+    override suspend fun connect(): ConnectedDac? = withContext(Dispatchers.IO) {
         transferMutex.withLock {
             if (handle != null) return@withLock ConnectedDac(activeProductId)
             initialize()
@@ -89,7 +96,7 @@ class LinuxDacTransport : AutoCloseable {
     @Volatile
     private var activeProductId: Int = 0xF13B
 
-    suspend fun sendCommand(commandId: Byte, value1: Byte, value2: Byte = 0, value3: Byte = 0) =
+    override suspend fun sendCommand(commandId: Byte, value1: Byte, value2: Byte, value3: Byte) =
         withContext(Dispatchers.IO) {
             transferMutex.withLock {
                 val payload = createPayload(commandId, value1, value2, value3)
@@ -101,7 +108,7 @@ class LinuxDacTransport : AutoCloseable {
             }
         }
 
-    suspend fun readData(commandId: Byte): ByteArray = withContext(Dispatchers.IO) {
+    override suspend fun readData(commandId: Byte): ByteArray = withContext(Dispatchers.IO) {
         transferMutex.withLock {
             val payload = createPayload(commandId)
             val written = LibUsb.controlTransfer(
@@ -120,7 +127,7 @@ class LinuxDacTransport : AutoCloseable {
         }
     }
 
-    suspend fun disconnect() = withContext(Dispatchers.IO) {
+    override suspend fun disconnect() = withContext(Dispatchers.IO) {
         transferMutex.withLock { closeHandle() }
     }
 
