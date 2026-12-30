@@ -1,6 +1,18 @@
 package com.rapli.magivant.desktop
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -8,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +40,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Brightness1
+import androidx.compose.material.icons.filled.Brightness3
+import androidx.compose.material.icons.filled.Brightness4
+import androidx.compose.material.icons.filled.Brightness7
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ErrorOutline
@@ -45,6 +62,7 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -58,7 +76,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -71,16 +88,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.materialkolor.rememberDynamicColorScheme
 import com.rapli.magivant.ui.DacPreset
 import com.rapli.magivant.ui.DacUiState
 import com.rapli.magivant.usb.Cs43198Spec
@@ -111,16 +134,26 @@ fun DesktopApp(
     controller: DesktopDacController,
     page: DesktopPage,
     onPageSelected: (DesktopPage) -> Unit,
-    modifier: Modifier = Modifier,
-    isDarkTheme: Boolean,
-    onToggleTheme: () -> Unit
+    themeSettings: DesktopThemeSettings,
+    onUpdateColorMode: (ColorMode) -> Unit,
+    onUpdateKeyColor: (Int) -> Unit,
+    onToggleQuickTheme: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val state by controller.uiState.collectAsState()
     val presets by controller.presets.collectAsState()
     var selectedPreset by remember { mutableStateOf<DacPreset?>(null) }
     val cs = MaterialTheme.colorScheme
+    val themeMeta = LocalDesktopThemeMeta.current
+    val outerChromeColor = if (themeMeta.isAmoled) {
+        Color.Black
+    } else if (themeMeta.isDark) {
+        cs.surfaceContainerLowest
+    } else {
+        cs.surfaceContainer
+    }
 
-    Column(modifier.background(cs.surfaceContainerLowest)) {
+    Column(modifier.background(outerChromeColor)) {
         TopChromeBar(
             state = state,
             onConnect = controller::connect,
@@ -131,16 +164,16 @@ fun DesktopApp(
         Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
             CompactNavigationRail(
                 currentPage = page,
-                isDarkTheme = isDarkTheme,
+                isDarkTheme = themeMeta.isDark,
                 onPageSelected = onPageSelected,
-                onToggleTheme = onToggleTheme
+                onToggleTheme = onToggleQuickTheme
             )
 
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .padding(end = 12.dp),
+                    .padding(end = 12.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 state.errorMessage?.let { message ->
@@ -183,8 +216,9 @@ fun DesktopApp(
                         DesktopPage.SETTINGS -> SettingsWorkspace(
                             state = state,
                             presets = presets,
-                            isDarkTheme = isDarkTheme,
-                            onToggleTheme = onToggleTheme,
+                            themeSettings = themeSettings,
+                            onUpdateColorMode = onUpdateColorMode,
+                            onUpdateKeyColor = onUpdateKeyColor,
                             onUpdateVolumeLimit = controller::setMaxVolumeLimit,
                             onSetStartupPreset = controller::setStartupPreset
                         )
@@ -192,13 +226,6 @@ fun DesktopApp(
                 }
             }
         }
-
-        BottomQuickBar(
-            state = state,
-            onAdjustHalfDb = controller::adjustVolumeByHalfDb,
-            onMute = { controller.setVolume(0) },
-            onToggleGain = { controller.setGain(!state.isHighGain) }
-        )
     }
 }
 
@@ -419,8 +446,12 @@ private fun DacWorkspace(
     onOpenPresets: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
+    val themeMeta = LocalDesktopThemeMeta.current
+    val primaryPaneColor = if (themeMeta.isAmoled) Color.Black else if (themeMeta.isDark) cs.surface else cs.surfaceContainerLowest
+    val companionPaneColor = cs.surfaceContainerLow
+
     if (!state.hasDeviceState) {
-        RoundedPane(color = cs.surface, modifier = Modifier.fillMaxSize()) {
+        RoundedPane(color = primaryPaneColor, isPrimary = true, modifier = Modifier.fillMaxSize()) {
             DisconnectedPaneContent(
                 isSyncing = state.isSyncing,
                 syncMessage = state.syncMessage,
@@ -436,7 +467,8 @@ private fun DacWorkspace(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             RoundedPane(
-                color = cs.surface,
+                color = primaryPaneColor,
+                isPrimary = true,
                 modifier = Modifier.weight(1.35f).fillMaxHeight()
             ) {
                 Column(
@@ -454,7 +486,8 @@ private fun DacWorkspace(
             }
 
             RoundedPane(
-                color = cs.surfaceContainerLow,
+                color = companionPaneColor,
+                isPrimary = false,
                 modifier = Modifier.weight(0.65f).widthIn(min = 276.dp, max = 360.dp).fillMaxHeight()
             ) {
                 Column(
@@ -475,7 +508,7 @@ private fun DacWorkspace(
             }
         }
     } else {
-        RoundedPane(color = cs.surface, modifier = Modifier.fillMaxSize()) {
+        RoundedPane(color = primaryPaneColor, isPrimary = true, modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -872,12 +905,16 @@ private fun PresetsWorkspace(
     onExportPreset: (File, DacPreset) -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
+    val themeMeta = LocalDesktopThemeMeta.current
+    val primaryPaneColor = if (themeMeta.isAmoled) Color.Black else if (themeMeta.isDark) cs.surface else cs.surfaceContainerLowest
+    val companionPaneColor = cs.surfaceContainerLow
+
     if (isWide) {
         Row(
             modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            RoundedPane(color = cs.surface, modifier = Modifier.weight(1.3f).fillMaxHeight()) {
+            RoundedPane(color = primaryPaneColor, isPrimary = true, modifier = Modifier.weight(1.3f).fillMaxHeight()) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -898,7 +935,8 @@ private fun PresetsWorkspace(
                 }
             }
             RoundedPane(
-                color = cs.surfaceContainerLow,
+                color = companionPaneColor,
+                isPrimary = false,
                 modifier = Modifier.weight(0.7f).widthIn(min = 280.dp, max = 380.dp).fillMaxHeight()
             ) {
                 Column(
@@ -925,7 +963,7 @@ private fun PresetsWorkspace(
             }
         }
     } else {
-        RoundedPane(color = cs.surface, modifier = Modifier.fillMaxSize()) {
+        RoundedPane(color = primaryPaneColor, isPrimary = true, modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1193,16 +1231,20 @@ private fun PresetListContent(
 private fun SettingsWorkspace(
     state: DacUiState,
     presets: List<DacPreset>,
-    isDarkTheme: Boolean,
-    onToggleTheme: () -> Unit,
+    themeSettings: DesktopThemeSettings,
+    onUpdateColorMode: (ColorMode) -> Unit,
+    onUpdateKeyColor: (Int) -> Unit,
     onUpdateVolumeLimit: (Int) -> Unit,
     onSetStartupPreset: (String) -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
+    val themeMeta = LocalDesktopThemeMeta.current
+    val primaryPaneColor = if (themeMeta.isAmoled) Color.Black else if (themeMeta.isDark) cs.surface else cs.surfaceContainerLowest
     var limit by remember(state.maxVolumeIndex) { mutableFloatStateOf(state.maxVolumeIndex.toFloat()) }
     val limitDb = Cs43198Spec.formatDbFs(DacVolume.registerValues[limit.roundToInt().coerceIn(10, 60)])
+    val selectedColorName = keyColorOptions.firstOrNull { it.color.toArgb() == themeSettings.keyColor }?.name ?: "Custom"
 
-    RoundedPane(color = cs.surface, modifier = Modifier.fillMaxSize()) {
+    RoundedPane(color = primaryPaneColor, isPrimary = true, modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -1210,25 +1252,99 @@ private fun SettingsWorkspace(
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            PaneHeader("Settings", "Appearance, safe output limits, shortcuts, and Linux USB access.")
+            PaneHeader("Settings", "Theme palette, safe output limits, shortcuts, and Linux USB access.")
 
             Column(
-                modifier = Modifier.widthIn(max = 820.dp),
+                modifier = Modifier.widthIn(max = 860.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 SectionCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Dark theme", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
-                            Text("Switch between dark and light surface palettes.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                            Text("Color palette", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                            Text("Dynamic Material 3 palette generated from the selected seed color.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                         }
-                        Switch(checked = isDarkTheme, onCheckedChange = { onToggleTheme() })
+                        Text(selectedColorName, style = MaterialTheme.typography.labelLarge, color = cs.primary, fontWeight = FontWeight.SemiBold)
                     }
-                    HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.45f))
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        keyColorOptions.forEach { option ->
+                            val colorArgb = option.color.toArgb()
+                            DesktopColorButton(
+                                name = option.name,
+                                color = option.color,
+                                isSelected = themeSettings.keyColor == colorArgb,
+                                isDark = themeMeta.isDark,
+                                isAmoled = themeMeta.isAmoled,
+                                onClick = { onUpdateKeyColor(colorArgb) }
+                            )
+                        }
+                    }
+                }
+
+                SectionCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Theme mode", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                        Text("Follow the system theme or force light, dark, or pure black AMOLED surfaces.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ColorMode.entries.forEach { mode ->
+                            val isSelected = themeSettings.colorMode == mode
+                            val icon = when (mode) {
+                                ColorMode.SYSTEM -> Icons.Filled.Brightness4
+                                ColorMode.LIGHT -> Icons.Filled.Brightness7
+                                ColorMode.DARK -> Icons.Filled.Brightness3
+                                ColorMode.DARKAMOLED -> Icons.Filled.Brightness1
+                            }
+                            Surface(
+                                onClick = { onUpdateColorMode(mode) },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (isSelected) cs.primaryContainer else cs.surfaceContainerHigh,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(46.dp)
+                                    .semantics {
+                                        role = Role.RadioButton
+                                        selected = isSelected
+                                    }
+                                    .pointerHoverIcon(PointerIcon.Hand)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = null,
+                                        tint = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = mode.label,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                SectionCard {
                     Column {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1282,95 +1398,112 @@ private fun SettingsWorkspace(
 }
 
 @Composable
-private fun BottomQuickBar(
-    state: DacUiState,
-    onAdjustHalfDb: (Int) -> Unit,
-    onMute: () -> Unit,
-    onToggleGain: () -> Unit
+private fun DesktopColorButton(
+    name: String,
+    color: Color,
+    isSelected: Boolean,
+    isDark: Boolean,
+    isAmoled: Boolean,
+    onClick: () -> Unit
 ) {
-    val cs = MaterialTheme.colorScheme
-    val controlsEnabled = state.hasDeviceState && !state.isSyncing
-    val maxReg = DacVolume.registerValues[state.maxVolumeIndex]
+    val swatchScheme = rememberDynamicColorScheme(
+        seedColor = color,
+        isDark = isDark,
+        isAmoled = isAmoled
+    )
+    val colorSpec = tween<Color>(durationMillis = 250)
+    val surfaceContainer by animateColorAsState(swatchScheme.surfaceContainer, colorSpec, label = "paletteSurface")
+    val primary by animateColorAsState(swatchScheme.primary, colorSpec, label = "palettePrimary")
+    val onPrimary by animateColorAsState(swatchScheme.onPrimary, colorSpec, label = "paletteOnPrimary")
+    val primaryContainer by animateColorAsState(swatchScheme.primaryContainer, colorSpec, label = "palettePrimaryContainer")
+    val tertiaryContainer by animateColorAsState(swatchScheme.tertiaryContainer, colorSpec, label = "paletteTertiaryContainer")
 
-    Row(
+    val innerCornerRadius by animateDpAsState(
+        targetValue = if (isSelected) 21.dp else 14.dp,
+        animationSpec = tween(durationMillis = 200),
+        label = "innerCornerRadius"
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (isSelected) 1.06f else 1.0f,
+        animationSpec = tween(durationMillis = 200),
+        label = "colorButtonScale"
+    )
+
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        color = surfaceContainer,
         modifier = Modifier
-            .fillMaxWidth()
-            .height(62.dp)
-            .padding(horizontal = 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .size(64.dp)
+            .semantics {
+                role = Role.RadioButton
+                selected = isSelected
+            }
+            .pointerHoverIcon(PointerIcon.Hand)
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = when {
-                    state.hasDeviceState && state.activePresetName.isNotEmpty() -> state.activePresetName
-                    state.hasDeviceState -> "Custom settings"
-                    else -> "No DAC connected"
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = cs.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = if (state.hasDeviceState) state.sampleRateText else APP_VERSION_LABEL,
-                style = MaterialTheme.typography.labelSmall,
-                color = cs.onSurfaceVariant
-            )
-        }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            IconButton(
-                onClick = { onAdjustHalfDb(-1) },
-                enabled = controlsEnabled && state.rawVolumeReg < 0xFF,
-                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+        Box(contentAlignment = Alignment.Center) {
+            Canvas(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(innerCornerRadius))
             ) {
-                Icon(Icons.Filled.Remove, contentDescription = "Decrease volume 0.5 dB")
-            }
-            Text(
-                text = if (state.hasDeviceState) {
-                    "${Cs43198Spec.formatDbFs(state.rawVolumeReg)}  |  ${Cs43198Spec.formatVrms(state.rawVolumeReg, state.isHighGain)}"
-                } else {
-                    "-- dBFS"
-                },
-                style = MaterialTheme.typography.labelLarge,
-                color = if (state.hasDeviceState) cs.onSurface else cs.onSurfaceVariant
-            )
-            IconButton(
-                onClick = { onAdjustHalfDb(1) },
-                enabled = controlsEnabled && state.rawVolumeReg > maxReg,
-                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = "Increase volume 0.5 dB")
-            }
-            FilledTonalButton(
-                onClick = onMute,
-                enabled = controlsEnabled && state.rawVolumeReg != 0xFF,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
-            ) {
-                Icon(
-                    imageVector = if (state.rawVolumeReg == 0xFF) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
+                drawRect(
+                    color = primaryContainer,
+                    topLeft = Offset(0f, 0f),
+                    size = Size(size.width, size.height / 2f)
                 )
-                Spacer(Modifier.width(6.dp))
-                Text("Mute")
+                drawRect(
+                    color = tertiaryContainer,
+                    topLeft = Offset(0f, size.height / 2f),
+                    size = Size(size.width, size.height / 2f)
+                )
             }
-        }
 
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-            OutlinedButton(
-                onClick = onToggleGain,
-                enabled = controlsEnabled,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+            Box(
+                modifier = Modifier.graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                },
+                contentAlignment = Alignment.Center
             ) {
-                Text(if (state.isHighGain) "High  |  2 Vrms" else "Low  |  1 Vrms")
+                AnimatedVisibility(
+                    visible = isSelected,
+                    enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.8f),
+                    exit = fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.8f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(50.dp)
+                            .border(2.dp, primary, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(primary, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = name,
+                                tint = onPrimary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                }
+                AnimatedVisibility(
+                    visible = !isSelected,
+                    enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.8f),
+                    exit = fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.8f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .background(primary, CircleShape)
+                    )
+                }
             }
         }
     }
@@ -1379,13 +1512,22 @@ private fun BottomQuickBar(
 @Composable
 private fun RoundedPane(
     color: Color,
+    isPrimary: Boolean = true,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val cs = MaterialTheme.colorScheme
+    val themeMeta = LocalDesktopThemeMeta.current
+    val border = if (themeMeta.isAmoled) {
+        BorderStroke(1.dp, cs.outlineVariant.copy(alpha = if (isPrimary) 0.42f else 0.32f))
+    } else {
+        null
+    }
     Surface(
         modifier = modifier,
         shape = PaneShape,
         color = color,
+        border = border,
         content = content
     )
 }
@@ -1410,7 +1552,11 @@ private fun PaneHeader(title: String, subtitle: String) {
 
 @Composable
 private fun SectionCard(
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    containerColor: Color = if (LocalDesktopThemeMeta.current.isDark) {
+        MaterialTheme.colorScheme.surfaceContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    },
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(

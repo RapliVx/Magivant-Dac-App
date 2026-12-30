@@ -13,6 +13,7 @@ dependencies {
     implementation(libs.compose.material)
     implementation(libs.compose.material3.desktop)
     implementation(libs.compose.material.icons.extended.desktop)
+    implementation(libs.material.kolor)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.usb4java) {
