@@ -61,6 +61,8 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -78,6 +80,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -122,8 +125,20 @@ fun MagivantSettingsScreen(
     onUpdateCustomHeaderUri: (String?) -> Unit,
     onUpdateMaxVolumeLimit: (Int) -> Unit,
     onUpdateStartupPreset: (String) -> Unit,
-    onReportError: (String) -> Unit
+    onReportError: (String) -> Unit,
+    onScrollabilityChanged: (Boolean, Boolean) -> Unit = { _, _ -> }
 ) {
+    val listScrollState = rememberScrollState()
+    val minOverflowPx = with(LocalDensity.current) { 96.dp.roundToPx() }
+    val canScroll by remember(listScrollState, minOverflowPx) {
+        derivedStateOf { listScrollState.maxValue > minOverflowPx }
+    }
+    val isAtTop by remember(listScrollState) {
+        derivedStateOf { listScrollState.value == 0 }
+    }
+    LaunchedEffect(canScroll, isAtTop) {
+        onScrollabilityChanged(canScroll, isAtTop)
+    }
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
     val systemDark = isSystemInDarkTheme()
@@ -209,7 +224,7 @@ fun MagivantSettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(listScrollState)
             .padding(
                 start = 16.dp,
                 end = 16.dp,

@@ -77,9 +77,11 @@ import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -173,7 +175,23 @@ fun MagivantScreen(
 
     var currentTab by rememberSaveable { mutableStateOf(MagivantTab.HOME) }
     var isScrollingDown by remember(currentTab, appSettings.isFloatingNavbar, density.density) { mutableStateOf(false) }
+    var activeTabCanScroll by remember(currentTab) { mutableStateOf(false) }
+    var activeTabIsAtTop by remember(currentTab) { mutableStateOf(true) }
     var showNewPresetDialog by remember { mutableStateOf(false) }
+
+    val canHideNavbar = appSettings.isFloatingNavbar &&
+        activeTabCanScroll &&
+        !(currentTab == MagivantTab.PRESETS && presetList.isEmpty())
+
+    val scrollState = remember(currentTab, density.density, appSettings.isFloatingNavbar) {
+        with(density) { NavbarScrollState(showThreshold = 8.dp.toPx(), hideThreshold = 32.dp.toPx()) }
+    }
+
+    LaunchedEffect(canHideNavbar, activeTabIsAtTop, currentTab) {
+        if (!canHideNavbar || activeTabIsAtTop) {
+            isScrollingDown = scrollState.forceShow()
+        }
+    }
 
     var lastErrorMessage by remember { mutableStateOf(state.errorMessage) }
     LaunchedEffect(state.errorMessage) {
@@ -184,19 +202,41 @@ fun MagivantScreen(
         currentTab = MagivantTab.HOME
     }
 
-    val scrollState = remember(currentTab, density.density, appSettings.isFloatingNavbar) {
-        with(density) { NavbarScrollState(showThreshold = 8.dp.toPx(), hideThreshold = 32.dp.toPx()) }
-    }
+    val latestCanHideNavbar by rememberUpdatedState(canHideNavbar)
     val nestedScrollConnection = remember(scrollState) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y > 0f) isScrollingDown = scrollState.onScroll(available.y)
+                if (!latestCanHideNavbar) {
+                    isScrollingDown = scrollState.forceShow()
+                    return Offset.Zero
+                }
+                if (available.y > 0f) {
+                    isScrollingDown = scrollState.onScroll(available.y, canHide = true)
+                }
                 return Offset.Zero
             }
 
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (consumed.y < 0f) isScrollingDown = scrollState.onScroll(consumed.y)
+                if (!latestCanHideNavbar) {
+                    isScrollingDown = scrollState.forceShow()
+                    return Offset.Zero
+                }
+                if (consumed.y < 0f && available.y == 0f) {
+                    isScrollingDown = scrollState.onScroll(consumed.y, canHide = true)
+                } else if (consumed.y > 0f) {
+                    isScrollingDown = scrollState.onScroll(consumed.y, canHide = true)
+                }
                 return Offset.Zero
+            }
+        }
+    }
+
+    val onTabScrollabilityChanged: (MagivantTab, Boolean, Boolean) -> Unit = { tab, canScroll, isAtTop ->
+        if (tab == currentTab) {
+            activeTabCanScroll = canScroll
+            activeTabIsAtTop = isAtTop
+            if (!canScroll || isAtTop) {
+                isScrollingDown = scrollState.forceShow()
             }
         }
     }
@@ -396,7 +436,10 @@ fun MagivantScreen(
                                 onLedChanged = { viewModel.setLed(it) },
                                 onDndChanged = { onCheckDndPermission(it) },
                                 onOpenPresetsTab = { currentTab = MagivantTab.PRESETS },
-                                onQuickSavePreset = { showNewPresetDialog = true }
+                                onQuickSavePreset = { showNewPresetDialog = true },
+                                onScrollabilityChanged = { canScroll, isAtTop ->
+                                    onTabScrollabilityChanged(tab, canScroll, isAtTop)
+                                }
                             )
                         }
                         MagivantTab.PRESETS -> {
@@ -419,6 +462,9 @@ fun MagivantScreen(
                                 },
                                 onDeleteClicked = { toDelete ->
                                     viewModel.deletePresets(toDelete)
+                                },
+                                onScrollabilityChanged = { canScroll, isAtTop ->
+                                    onTabScrollabilityChanged(tab, canScroll, isAtTop)
                                 }
                             )
                         }
@@ -462,7 +508,10 @@ fun MagivantScreen(
                                 onUpdateStartupPreset = { presetName ->
                                     viewModel.setStartupPresetName(presetName)
                                 },
-                                onReportError = viewModel::showError
+                                onReportError = viewModel::showError,
+                                onScrollabilityChanged = { canScroll, isAtTop ->
+                                    onTabScrollabilityChanged(tab, canScroll, isAtTop)
+                                }
                             )
                         }
                     }
@@ -471,7 +520,7 @@ fun MagivantScreen(
 
             Box(modifier = Modifier.align(Alignment.BottomCenter)) {
                 AnimatedVisibility(
-                    visible = appSettings.isFloatingNavbar && !isScrollingDown,
+                    visible = appSettings.isFloatingNavbar && (!isScrollingDown || !canHideNavbar),
                     enter = slideInVertically(
                         initialOffsetY = { it * 2 },
                         animationSpec = spring(
@@ -563,12 +612,25 @@ private fun MagivantHomeScreen(
     onLedChanged: (Int) -> Unit,
     onDndChanged: (Boolean) -> Unit,
     onOpenPresetsTab: () -> Unit,
-    onQuickSavePreset: () -> Unit
+    onQuickSavePreset: () -> Unit,
+    onScrollabilityChanged: (Boolean, Boolean) -> Unit = { _, _ -> }
 ) {
+    val listScrollState = rememberScrollState()
+    val minOverflowPx = with(LocalDensity.current) { 96.dp.roundToPx() }
+    val canScroll by remember(listScrollState, minOverflowPx) {
+        derivedStateOf { listScrollState.maxValue > minOverflowPx }
+    }
+    val isAtTop by remember(listScrollState) {
+        derivedStateOf { listScrollState.value == 0 }
+    }
+    LaunchedEffect(canScroll, isAtTop) {
+        onScrollabilityChanged(canScroll, isAtTop)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(listScrollState)
             .padding(
                 start = 16.dp,
                 end = 16.dp,

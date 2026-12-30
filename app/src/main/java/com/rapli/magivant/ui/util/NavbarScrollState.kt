@@ -12,7 +12,21 @@ internal class NavbarScrollState(
         require(showThreshold > 0f && hideThreshold > 0f)
     }
 
-    fun onScroll(delta: Float): Boolean {
+    fun reset() {
+        isHidden = false
+        accumulatedScroll = 0f
+    }
+
+    fun forceShow(): Boolean {
+        reset()
+        return false
+    }
+
+    fun onScroll(delta: Float, canHide: Boolean = true): Boolean {
+        if (!canHide) {
+            reset()
+            return false
+        }
         if (!delta.isFinite() || delta == 0f) return isHidden
         if (delta * accumulatedScroll < 0f) accumulatedScroll = 0f
         accumulatedScroll = (accumulatedScroll + delta).coerceIn(-hideThreshold, showThreshold)

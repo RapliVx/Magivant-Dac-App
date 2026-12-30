@@ -40,4 +40,24 @@ class NavbarScrollStateTest {
         assertTrue(state.onScroll(Float.POSITIVE_INFINITY))
         assertTrue(state.onScroll(0f))
     }
+
+    @Test
+    fun forceShowResetsHiddenStateAndAccumulatedScroll() {
+        val state = NavbarScrollState(8f, 32f)
+        assertTrue(state.onScroll(-32f))
+        assertFalse(state.forceShow())
+        assertFalse(state.isHidden)
+        assertFalse(state.onScroll(-16f))
+        assertTrue(state.onScroll(-16f))
+    }
+
+    @Test
+    fun scrollWithCanHideFalseAlwaysShowsAndResetsAccumulatedScroll() {
+        val state = NavbarScrollState(8f, 32f)
+        assertTrue(state.onScroll(-32f))
+        assertFalse(state.onScroll(-24f, canHide = false))
+        assertFalse(state.isHidden)
+        assertFalse(state.onScroll(-16f, canHide = true))
+        assertTrue(state.onScroll(-16f, canHide = true))
+    }
 }
