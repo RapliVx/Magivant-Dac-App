@@ -7,10 +7,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import com.materialkolor.ktx.animateColorScheme
 import com.materialkolor.rememberDynamicColorScheme
 import java.util.prefs.Preferences
+
+const val DYNAMIC_KEY_COLOR: Int = 0
 
 enum class ColorMode(val value: Int, val label: String) {
     SYSTEM(3, "System"),
@@ -75,11 +76,11 @@ val keyColorOptions = listOf(
     KeyColorOption("Blue Grey", BlueGrey)
 )
 
-val defaultDesktopKeyColor: Int = Blue.toArgb()
+val fallbackDesktopSeedColor: Color = Blue
 
 data class DesktopThemeSettings(
     val colorMode: ColorMode = ColorMode.SYSTEM,
-    val keyColor: Int = defaultDesktopKeyColor
+    val keyColor: Int = DYNAMIC_KEY_COLOR
 )
 
 object DesktopThemePreferences {
@@ -96,8 +97,7 @@ object DesktopThemePreferences {
         } else {
             ColorMode.SYSTEM
         }
-        val rawKeyColor = prefs.getInt(KEY_SEED_COLOR, defaultDesktopKeyColor)
-        val keyColor = if (rawKeyColor == 0) defaultDesktopKeyColor else rawKeyColor
+        val keyColor = prefs.getInt(KEY_SEED_COLOR, DYNAMIC_KEY_COLOR)
         return DesktopThemeSettings(colorMode = colorMode, keyColor = keyColor)
     }
 
@@ -107,13 +107,15 @@ object DesktopThemePreferences {
     }
 
     fun saveKeyColor(prefs: Preferences, colorArgb: Int) {
-        prefs.putInt(KEY_SEED_COLOR, if (colorArgb == 0) defaultDesktopKeyColor else colorArgb)
+        prefs.putInt(KEY_SEED_COLOR, colorArgb)
     }
 }
 
 data class DesktopThemeMeta(
     val isDark: Boolean,
-    val isAmoled: Boolean
+    val isAmoled: Boolean,
+    val systemDark: Boolean = false,
+    val systemAccent: SystemAccentInfo = SystemAccentInfo(null, "Default")
 )
 
 val LocalDesktopThemeMeta = staticCompositionLocalOf {
@@ -125,12 +127,19 @@ fun MagivantDesktopTheme(
     themeSettings: DesktopThemeSettings,
     content: @Composable () -> Unit
 ) {
-    val systemDark = isSystemInDarkTheme()
-    val isDark = themeSettings.colorMode.getDarkThemeValue(systemDark)
+    val systemAppearance = rememberLinuxSystemAppearance()
+    val effectiveSystemDark = systemAppearance.prefersDark ?: isSystemInDarkTheme()
+    val isDark = themeSettings.colorMode.getDarkThemeValue(effectiveSystemDark)
     val isAmoled = themeSettings.colorMode == ColorMode.DARKAMOLED
 
+    val seedColor = if (themeSettings.keyColor == DYNAMIC_KEY_COLOR) {
+        systemAppearance.accent.color ?: fallbackDesktopSeedColor
+    } else {
+        Color(themeSettings.keyColor)
+    }
+
     val colorScheme = rememberDynamicColorScheme(
-        seedColor = Color(themeSettings.keyColor),
+        seedColor = seedColor,
         isDark = isDark,
         isAmoled = isAmoled
     )
@@ -140,7 +149,12 @@ fun MagivantDesktopTheme(
     )
 
     CompositionLocalProvider(
-        LocalDesktopThemeMeta provides DesktopThemeMeta(isDark = isDark, isAmoled = isAmoled)
+        LocalDesktopThemeMeta provides DesktopThemeMeta(
+            isDark = isDark,
+            isAmoled = isAmoled,
+            systemDark = effectiveSystemDark,
+            systemAccent = systemAppearance.accent
+        )
     ) {
         MaterialTheme(
             colorScheme = animatedColorScheme,

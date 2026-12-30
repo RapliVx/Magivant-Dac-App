@@ -1,6 +1,5 @@
 package com.rapli.magivant.desktop
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -80,8 +79,8 @@ fun main() = application {
             window.minimumSize = Dimension(860, 620)
         }
 
-        val systemDark = isSystemInDarkTheme()
         MagivantDesktopTheme(themeSettings = themeSettings) {
+            val themeMeta = LocalDesktopThemeMeta.current
             DesktopApp(
                 controller = controller,
                 page = currentPage,
@@ -99,8 +98,7 @@ fun main() = application {
                     DesktopThemePreferences.saveKeyColor(settings, colorArgb)
                 },
                 onToggleQuickTheme = {
-                    val isCurrentlyDark = themeSettings.colorMode.getDarkThemeValue(systemDark)
-                    val nextMode = if (isCurrentlyDark) ColorMode.LIGHT else lastDarkMode
+                    val nextMode = if (themeMeta.isDark) ColorMode.LIGHT else lastDarkMode
                     themeSettings = themeSettings.copy(colorMode = nextMode)
                     DesktopThemePreferences.saveColorMode(settings, nextMode)
                 },

@@ -48,12 +48,17 @@ class DesktopThemeTest {
 
     @Test
     fun preferencesPersistColorModeAndKeyColor() {
+        assertEquals(DYNAMIC_KEY_COLOR, DesktopThemePreferences.load(prefs).keyColor)
+
         DesktopThemePreferences.saveColorMode(prefs, ColorMode.DARKAMOLED)
         DesktopThemePreferences.saveKeyColor(prefs, Sakura.toArgb())
 
         val loaded = DesktopThemePreferences.load(prefs)
         assertEquals(ColorMode.DARKAMOLED, loaded.colorMode)
         assertEquals(Sakura.toArgb(), loaded.keyColor)
+
+        DesktopThemePreferences.saveKeyColor(prefs, DYNAMIC_KEY_COLOR)
+        assertEquals(DYNAMIC_KEY_COLOR, DesktopThemePreferences.load(prefs).keyColor)
     }
 
     @Test

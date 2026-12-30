@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -68,7 +69,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -112,11 +112,12 @@ import java.awt.FileDialog as AwtFileDialog
 import java.awt.Frame
 import java.io.File
 import java.io.FilenameFilter
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private const val APP_VERSION_LABEL = "3.7-Desktop-Expressive"
 private val PaneShape = RoundedCornerShape(22.dp)
-private val CardShape = RoundedCornerShape(18.dp)
+private val CardShape = RoundedCornerShape(20.dp)
 
 enum class DesktopPage(
     val title: String,
@@ -479,9 +480,8 @@ private fun DacWorkspace(
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
                     PaneHeader("DAC controls", "Adjust hardware attenuation, channel balance, and processing.")
-                    VolumeCard(state, controller)
-                    BalanceCard(state, controller)
-                    HardwareCard(state, controller)
+                    VolumeAndBalanceList(state, controller)
+                    HardwareProcessingList(state, controller)
                 }
             }
 
@@ -517,9 +517,8 @@ private fun DacWorkspace(
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 PaneHeader("DAC controls", "Adjust hardware attenuation, channel balance, and processing.")
-                VolumeCard(state, controller)
-                BalanceCard(state, controller)
-                HardwareCard(state, controller)
+                VolumeAndBalanceList(state, controller)
+                HardwareProcessingList(state, controller)
                 SignalInfoCard(state)
                 QuickPresetsCard(
                     state = state,
@@ -605,177 +604,209 @@ private fun DisconnectedPaneContent(
 }
 
 @Composable
-private fun VolumeCard(state: DacUiState, controller: DesktopDacController) {
+private fun VolumeAndBalanceList(state: DacUiState, controller: DesktopDacController) {
     val cs = MaterialTheme.colorScheme
-    var isDragging by remember { mutableStateOf(false) }
-    var dragValue by remember(state.volumeIndex, state.maxVolumeIndex) {
+    var isDraggingVol by remember { mutableStateOf(false) }
+    var dragVolValue by remember(state.volumeIndex, state.maxVolumeIndex) {
         mutableFloatStateOf(state.volumeIndex.coerceIn(0, state.maxVolumeIndex).toFloat())
     }
-    val displayIndex = if (isDragging) dragValue.roundToInt().coerceIn(0, state.maxVolumeIndex) else state.volumeIndex
-    val displayReg = if (isDragging) DacVolume.registerValues[displayIndex] else state.rawVolumeReg
+    val displayIndex = if (isDraggingVol) dragVolValue.roundToInt().coerceIn(0, state.maxVolumeIndex) else state.volumeIndex
+    val displayReg = if (isDraggingVol) DacVolume.registerValues[displayIndex] else state.rawVolumeReg
     val db = Cs43198Spec.formatDbFs(displayReg)
     val vrms = Cs43198Spec.formatVrms(displayReg, state.isHighGain)
+    val regHex = String.format(Locale.US, "0x%02X", displayReg and 0xFF)
     val maxReg = DacVolume.registerValues[state.maxVolumeIndex]
 
-    SectionCard {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            SectionTitle(
-                icon = if (displayReg == 0xFF) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                title = "Output volume",
-                supporting = "Step $displayIndex / ${state.maxVolumeIndex}" + if (state.isVolumePending) "  |  Updating..." else ""
-            )
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = db,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = cs.primary
-                )
-                Text(
-                    text = "Est. $vrms",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = cs.onSurfaceVariant
-                )
-            }
-        }
-        Slider(
-            value = dragValue.coerceIn(0f, state.maxVolumeIndex.toFloat()),
-            onValueChange = {
-                isDragging = true
-                dragValue = it
-            },
-            onValueChangeFinished = {
-                isDragging = false
-                controller.setVolume(dragValue.roundToInt())
-            },
-            valueRange = 0f..state.maxVolumeIndex.toFloat(),
-            steps = (state.maxVolumeIndex - 1).coerceAtLeast(0),
-            enabled = !state.isSyncing,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = { controller.adjustVolumeByHalfDb(-1) },
-                enabled = !state.isSyncing && state.rawVolumeReg < 0xFF,
-                modifier = Modifier.weight(1f).pointerHoverIcon(PointerIcon.Hand)
-            ) {
-                Icon(Icons.Filled.Remove, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("-0.5 dB")
-            }
-            FilledTonalButton(
-                onClick = { controller.setVolume(0) },
-                enabled = !state.isSyncing && state.rawVolumeReg != 0xFF,
-                modifier = Modifier.weight(0.85f).pointerHoverIcon(PointerIcon.Hand)
-            ) {
-                Text("Mute")
-            }
-            OutlinedButton(
-                onClick = { controller.adjustVolumeByHalfDb(1) },
-                enabled = !state.isSyncing && state.rawVolumeReg > maxReg,
-                modifier = Modifier.weight(1f).pointerHoverIcon(PointerIcon.Hand)
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("+0.5 dB")
-            }
-        }
-    }
-}
-
-@Composable
-private fun BalanceCard(state: DacUiState, controller: DesktopDacController) {
-    var isDragging by remember { mutableStateOf(false) }
-    var dragValue by remember(state.balanceBaseValue) {
+    var isDraggingBal by remember { mutableStateOf(false) }
+    var dragBalValue by remember(state.balanceBaseValue) {
         mutableFloatStateOf(state.balanceBaseValue.toFloat())
     }
-    val displayBalance = if (isDragging) dragValue.roundToInt().coerceIn(-10, 10) else state.balanceBaseValue
+    val displayBalance = if (isDraggingBal) dragBalValue.roundToInt().coerceIn(-10, 10) else state.balanceBaseValue
 
-    SectionCard {
-        SectionTitle(
-            icon = Icons.Filled.Tune,
-            title = "Channel balance",
-            supporting = Cs43198Spec.formatBalanceDb(displayBalance) + if (state.isBalancePending) "  |  Updating..." else ""
-        )
-        Slider(
-            value = dragValue.coerceIn(-10f, 10f),
-            onValueChange = {
-                isDragging = true
-                dragValue = it
+    DesktopExpressiveList(
+        title = "Volume & Channel Balance",
+        content = listOf(
+            {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        SectionTitle(
+                            icon = if (displayReg == 0xFF) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                            title = "Volume ($displayIndex / ${state.maxVolumeIndex})",
+                            supporting = "$db  |  $vrms  |  Reg $regHex" + if (state.isVolumePending) "  |  Updating..." else ""
+                        )
+                    }
+                    Slider(
+                        value = dragVolValue.coerceIn(0f, state.maxVolumeIndex.toFloat()),
+                        onValueChange = {
+                            isDraggingVol = true
+                            dragVolValue = it
+                        },
+                        onValueChangeFinished = {
+                            isDraggingVol = false
+                            controller.setVolume(dragVolValue.roundToInt())
+                        },
+                        valueRange = 0f..state.maxVolumeIndex.toFloat(),
+                        steps = (state.maxVolumeIndex - 1).coerceAtLeast(0),
+                        enabled = !state.isSyncing,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { controller.adjustVolumeByHalfDb(-1) },
+                            enabled = !state.isSyncing && state.rawVolumeReg < 0xFF,
+                            shape = DesktopConnectedShapes.horizontalButtonShape(0, 3),
+                            modifier = Modifier.weight(1f).pointerHoverIcon(PointerIcon.Hand)
+                        ) {
+                            Icon(Icons.Filled.Remove, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("-0.5 dB")
+                        }
+                        FilledTonalButton(
+                            onClick = { controller.setVolume(0) },
+                            enabled = !state.isSyncing && state.rawVolumeReg != 0xFF,
+                            shape = DesktopConnectedShapes.horizontalButtonShape(1, 3),
+                            modifier = Modifier.weight(0.9f).pointerHoverIcon(PointerIcon.Hand)
+                        ) {
+                            Text("Mute")
+                        }
+                        OutlinedButton(
+                            onClick = { controller.adjustVolumeByHalfDb(1) },
+                            enabled = !state.isSyncing && state.rawVolumeReg > maxReg,
+                            shape = DesktopConnectedShapes.horizontalButtonShape(2, 3),
+                            modifier = Modifier.weight(1f).pointerHoverIcon(PointerIcon.Hand)
+                        ) {
+                            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("+0.5 dB")
+                        }
+                    }
+                }
             },
-            onValueChangeFinished = {
-                isDragging = false
-                controller.setBalance(dragValue.roundToInt())
-            },
-            valueRange = -10f..10f,
-            steps = 19,
-            enabled = !state.isSyncing,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)
+            {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SectionTitle(
+                            icon = Icons.Filled.Tune,
+                            title = "L / R Channel Trim",
+                            supporting = Cs43198Spec.formatBalanceDb(displayBalance) + if (state.isBalancePending) "  |  Updating..." else ""
+                        )
+                        if (state.balanceBaseValue != 0) {
+                            TextButton(
+                                onClick = { controller.setBalance(0) },
+                                enabled = !state.isSyncing,
+                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                            ) {
+                                Text("Center (0 dB)", color = cs.primary)
+                            }
+                        }
+                    }
+                    Slider(
+                        value = dragBalValue.coerceIn(-10f, 10f),
+                        onValueChange = {
+                            isDraggingBal = true
+                            dragBalValue = it
+                        },
+                        onValueChangeFinished = {
+                            isDraggingBal = false
+                            controller.setBalance(dragBalValue.roundToInt())
+                        },
+                        valueRange = -10f..10f,
+                        steps = 19,
+                        enabled = !state.isSyncing,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    val leftEnabled = !state.isSyncing && state.balanceBaseValue > -10
+                    val centerEnabled = !state.isSyncing && state.balanceBaseValue != 0
+                    val rightEnabled = !state.isSyncing && state.balanceBaseValue < 10
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { controller.setBalance((state.balanceBaseValue - 1).coerceAtLeast(-10)) },
+                            enabled = leftEnabled,
+                            shape = DesktopConnectedShapes.horizontalButtonShape(0, 3),
+                            modifier = Modifier.weight(1f).pointerHoverIcon(PointerIcon.Hand)
+                        ) { Text("Left Bias") }
+                        FilledTonalButton(
+                            onClick = { controller.setBalance(0) },
+                            enabled = centerEnabled,
+                            shape = DesktopConnectedShapes.horizontalButtonShape(1, 3),
+                            modifier = Modifier.weight(0.9f).pointerHoverIcon(PointerIcon.Hand)
+                        ) { Text("0.0 dB") }
+                        OutlinedButton(
+                            onClick = { controller.setBalance((state.balanceBaseValue + 1).coerceAtMost(10)) },
+                            enabled = rightEnabled,
+                            shape = DesktopConnectedShapes.horizontalButtonShape(2, 3),
+                            modifier = Modifier.weight(1f).pointerHoverIcon(PointerIcon.Hand)
+                        ) { Text("Right Bias") }
+                    }
+                }
+            }
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = { controller.setBalance(-10) },
-                enabled = !state.isSyncing && state.balanceBaseValue > -10,
-                modifier = Modifier.weight(1f).pointerHoverIcon(PointerIcon.Hand)
-            ) { Text("Left bias") }
-            FilledTonalButton(
-                onClick = { controller.setBalance(0) },
-                enabled = !state.isSyncing && state.balanceBaseValue != 0,
-                modifier = Modifier.weight(0.85f).pointerHoverIcon(PointerIcon.Hand)
-            ) { Text("Center") }
-            OutlinedButton(
-                onClick = { controller.setBalance(10) },
-                enabled = !state.isSyncing && state.balanceBaseValue < 10,
-                modifier = Modifier.weight(1f).pointerHoverIcon(PointerIcon.Hand)
-            ) { Text("Right bias") }
-        }
-    }
+    )
 }
 
 @Composable
-private fun HardwareCard(state: DacUiState, controller: DesktopDacController) {
-    val cs = MaterialTheme.colorScheme
-    SectionCard {
-        Text(
-            text = "Hardware processing",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = cs.onSurface
-        )
-        DropdownSetting(
-            title = "Gain",
-            value = if (state.isHighGain) "High gain (2.0 Vrms)" else "Low gain (1.0 Vrms)",
-            options = listOf("Low gain (1.0 Vrms)", "High gain (2.0 Vrms)"),
-            enabled = !state.isSyncing,
-            onSelected = { controller.setGain(it.startsWith("High")) }
-        )
-        HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.45f))
-        DropdownSetting(
-            title = "Digital filter",
-            value = filterNames.getOrElse(state.digitalFilterPos) { "Unknown" },
-            options = filterNames,
-            enabled = !state.isSyncing,
-            onSelected = { option ->
-                val index = filterNames.indexOf(option)
-                if (index >= 0) controller.setDigitalFilter(index)
+private fun HardwareProcessingList(state: DacUiState, controller: DesktopDacController) {
+    DesktopExpressiveList(
+        title = "Hardware processing",
+        content = listOf(
+            {
+                DropdownSetting(
+                    title = "Gain",
+                    value = if (state.isHighGain) "High gain (2.0 Vrms)" else "Low gain (1.0 Vrms)",
+                    options = listOf("Low gain (1.0 Vrms)", "High gain (2.0 Vrms)"),
+                    enabled = !state.isSyncing,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+                    onSelected = { controller.setGain(it.startsWith("High")) }
+                )
+            },
+            {
+                DropdownSetting(
+                    title = "Digital filter",
+                    value = filterNames.getOrElse(state.digitalFilterPos) { "Unknown" },
+                    options = filterNames,
+                    enabled = !state.isSyncing,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+                    onSelected = { option ->
+                        val index = filterNames.indexOf(option)
+                        if (index >= 0) controller.setDigitalFilter(index)
+                    }
+                )
+            },
+            {
+                DropdownSetting(
+                    title = "Indicator LED",
+                    value = ledNames.getOrElse(state.ledPos) { "Unknown" },
+                    options = ledNames,
+                    enabled = !state.isSyncing,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+                    onSelected = { option ->
+                        val index = ledNames.indexOf(option)
+                        if (index >= 0) controller.setLed(index)
+                    }
+                )
             }
         )
-        HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.45f))
-        DropdownSetting(
-            title = "Indicator LED",
-            value = ledNames.getOrElse(state.ledPos) { "Unknown" },
-            options = ledNames,
-            enabled = !state.isSyncing,
-            onSelected = { option ->
-                val index = ledNames.indexOf(option)
-                if (index >= 0) controller.setLed(index)
-            }
-        )
-    }
+    )
 }
 
 @Composable
@@ -789,7 +820,7 @@ private fun SignalInfoCard(state: DacUiState) {
             fontWeight = FontWeight.SemiBold,
             color = cs.onSurface
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(2.dp))
         InfoRow("Sample rate", state.sampleRateText)
         InfoRow("USB mode", state.bridgeModeText.ifBlank { "Unknown" })
         InfoRow("Firmware", state.firmwareVersion.ifBlank { "Unknown" })
@@ -819,17 +850,16 @@ private fun QuickPresetsCard(
     onOpenPresets: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
-    SectionCard(containerColor = cs.surfaceContainer) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = "Quick presets",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = cs.onSurface
+                style = MaterialTheme.typography.titleSmall,
+                color = cs.primary
             )
             TextButton(
                 onClick = onOpenPresets,
@@ -841,48 +871,52 @@ private fun QuickPresetsCard(
         }
 
         if (presets.isEmpty()) {
-            Text(
-                text = "No presets saved yet. Open Presets to save your current configuration or import JSON.",
-                style = MaterialTheme.typography.bodySmall,
-                color = cs.onSurfaceVariant
-            )
+            SectionCard(containerColor = cs.surfaceContainer) {
+                Text(
+                    text = "No presets saved yet. Open Presets to save your current configuration or import JSON.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant
+                )
+            }
         } else {
-            presets.forEach { preset ->
-                val isActive = state.activePresetName == preset.name
-                Surface(
-                    onClick = { onApplyPreset(preset) },
-                    enabled = state.hasDeviceState && !state.isSyncing,
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (isActive) cs.secondaryContainer else cs.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                presets.forEachIndexed { index, preset ->
+                    val isActive = state.activePresetName == preset.name
+                    Surface(
+                        onClick = { onApplyPreset(preset) },
+                        enabled = state.hasDeviceState && !state.isSyncing,
+                        shape = DesktopConnectedShapes.verticalItemShape(index, presets.size),
+                        color = if (isActive) cs.secondaryContainer else cs.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = preset.name,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isActive) cs.onSecondaryContainer else cs.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "${preset.volumeIndex}/60  |  ${if (preset.isHighGain) "High" else "Low"}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isActive) cs.onSecondaryContainer else cs.onSurfaceVariant
-                            )
-                        }
-                        if (isActive) {
-                            Icon(
-                                imageVector = Icons.Filled.CheckCircle,
-                                contentDescription = "Active preset",
-                                tint = cs.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = preset.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isActive) cs.onSecondaryContainer else cs.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${preset.volumeIndex}/60  |  ${if (preset.isHighGain) "High" else "Low"}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isActive) cs.onSecondaryContainer else cs.onSurfaceVariant
+                                )
+                            }
+                            if (isActive) {
+                                Icon(
+                                    imageVector = Icons.Filled.CheckCircle,
+                                    contentDescription = "Active preset",
+                                    tint = cs.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -1074,14 +1108,16 @@ private fun SelectedPresetDetailCard(
         InfoRow("Gain", if (preset.isHighGain) "High (2.0 Vrms)" else "Low (1.0 Vrms)")
         InfoRow("Filter", filterNames.getOrElse(preset.digitalFilterPos) { "Unknown" })
         InfoRow("LED", ledNames.getOrElse(preset.ledPos) { "Unknown" })
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.padding(top = 4.dp)) {
             FilledTonalButton(
                 onClick = onApply,
                 enabled = canApply,
+                shape = DesktopConnectedShapes.horizontalButtonShape(0, 2),
                 modifier = Modifier.weight(1f).pointerHoverIcon(PointerIcon.Hand)
             ) { Text("Apply") }
             OutlinedButton(
                 onClick = onExport,
+                shape = DesktopConnectedShapes.horizontalButtonShape(1, 2),
                 modifier = Modifier.weight(1f).pointerHoverIcon(PointerIcon.Hand)
             ) { Text("Export") }
         }
@@ -1106,9 +1142,10 @@ private fun PresetListContent(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         PaneHeader("Presets", "${presets.size} saved in local JSON storage.")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             OutlinedButton(
                 onClick = { chooseJsonFile("Import Magivant preset", AwtFileDialog.LOAD)?.let(onImportPreset) },
+                shape = DesktopConnectedShapes.horizontalButtonShape(0, 2),
                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
             ) {
                 Icon(Icons.Filled.FileDownload, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -1125,6 +1162,7 @@ private fun PresetListContent(
                     }
                 },
                 enabled = selectedPreset != null || presets.size == 1,
+                shape = DesktopConnectedShapes.horizontalButtonShape(1, 2),
                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
             ) {
                 Icon(Icons.Filled.FileUpload, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -1151,14 +1189,14 @@ private fun PresetListContent(
             }
         }
     } else {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            presets.forEach { preset ->
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            presets.forEachIndexed { index, preset ->
                 val isSelected = selectedPreset?.name == preset.name
                 val isActive = state.activePresetName == preset.name
                 val isStartup = state.startupPresetName == preset.name
                 Surface(
                     onClick = { onSelectPreset(if (isSelected) null else preset) },
-                    shape = CardShape,
+                    shape = DesktopConnectedShapes.verticalItemShape(index, presets.size),
                     color = if (isSelected) cs.secondaryContainer else cs.surfaceContainer,
                     modifier = Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)
                 ) {
@@ -1242,159 +1280,253 @@ private fun SettingsWorkspace(
     val primaryPaneColor = if (themeMeta.isAmoled) Color.Black else if (themeMeta.isDark) cs.surface else cs.surfaceContainerLowest
     var limit by remember(state.maxVolumeIndex) { mutableFloatStateOf(state.maxVolumeIndex.toFloat()) }
     val limitDb = Cs43198Spec.formatDbFs(DacVolume.registerValues[limit.roundToInt().coerceIn(10, 60)])
-    val selectedColorName = keyColorOptions.firstOrNull { it.color.toArgb() == themeSettings.keyColor }?.name ?: "Custom"
+
+    val activeColorLabel = if (themeSettings.keyColor == DYNAMIC_KEY_COLOR) {
+        val detected = themeMeta.systemAccent.color
+        if (detected != null) {
+            val hex = String.format(Locale.US, "#%06X", detected.toArgb() and 0xFFFFFF)
+            "System (${themeMeta.systemAccent.sourceLabel}, $hex)"
+        } else {
+            "System (Default fallback)"
+        }
+    } else {
+        keyColorOptions.firstOrNull { it.color.toArgb() == themeSettings.keyColor }?.name ?: "Custom"
+    }
 
     RoundedPane(color = primaryPaneColor, isPrimary = true, modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
-            PaneHeader("Settings", "Theme palette, safe output limits, shortcuts, and Linux USB access.")
-
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val isWideSettings = maxWidth >= 900.dp
             Column(
-                modifier = Modifier.widthIn(max = 860.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                SectionCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Color palette", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
-                            Text("Dynamic Material 3 palette generated from the selected seed color.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-                        }
-                        Text(selectedColorName, style = MaterialTheme.typography.labelLarge, color = cs.primary, fontWeight = FontWeight.SemiBold)
-                    }
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        keyColorOptions.forEach { option ->
-                            val colorArgb = option.color.toArgb()
-                            DesktopColorButton(
-                                name = option.name,
-                                color = option.color,
-                                isSelected = themeSettings.keyColor == colorArgb,
-                                isDark = themeMeta.isDark,
-                                isAmoled = themeMeta.isAmoled,
-                                onClick = { onUpdateKeyColor(colorArgb) }
-                            )
-                        }
-                    }
-                }
+                PaneHeader("Settings", "Theme palette, safe output limits, shortcuts, and Linux USB access.")
 
-                SectionCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Theme mode", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
-                        Text("Follow the system theme or force light, dark, or pure black AMOLED surfaces.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        ColorMode.entries.forEach { mode ->
-                            val isSelected = themeSettings.colorMode == mode
-                            val icon = when (mode) {
-                                ColorMode.SYSTEM -> Icons.Filled.Brightness4
-                                ColorMode.LIGHT -> Icons.Filled.Brightness7
-                                ColorMode.DARK -> Icons.Filled.Brightness3
-                                ColorMode.DARKAMOLED -> Icons.Filled.Brightness1
-                            }
-                            Surface(
-                                onClick = { onUpdateColorMode(mode) },
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (isSelected) cs.primaryContainer else cs.surfaceContainerHigh,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(46.dp)
-                                    .semantics {
-                                        role = Role.RadioButton
-                                        selected = isSelected
-                                    }
-                                    .pointerHoverIcon(PointerIcon.Hand)
+                DesktopExpressiveList(
+                    title = "Color palette",
+                    content = listOf {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = null,
-                                        tint = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        text = mode.label,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant,
-                                        maxLines = 1
+                                Text(
+                                    text = "Dynamic Material 3 palette synced with your DE/WM or chosen seed color.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = cs.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Text(
+                                    text = activeColorLabel,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = cs.primary,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                DesktopColorButton(
+                                    name = "System Dynamic",
+                                    color = themeMeta.systemAccent.color ?: fallbackDesktopSeedColor,
+                                    isSelected = themeSettings.keyColor == DYNAMIC_KEY_COLOR,
+                                    isDark = themeMeta.isDark,
+                                    isAmoled = themeMeta.isAmoled,
+                                    onClick = { onUpdateKeyColor(DYNAMIC_KEY_COLOR) }
+                                )
+                                keyColorOptions.forEach { option ->
+                                    val colorArgb = option.color.toArgb()
+                                    DesktopColorButton(
+                                        name = option.name,
+                                        color = option.color,
+                                        isSelected = themeSettings.keyColor == colorArgb,
+                                        isDark = themeMeta.isDark,
+                                        isAmoled = themeMeta.isAmoled,
+                                        onClick = { onUpdateKeyColor(colorArgb) }
                                     )
                                 }
                             }
                         }
                     }
-                }
+                )
 
-                SectionCard {
-                    Column {
+                DesktopExpressiveList(
+                    title = "Theme mode",
+                    content = listOf {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Text("Maximum volume limit", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
-                            Text("${limit.roundToInt()} / 60 ($limitDb)", style = MaterialTheme.typography.bodySmall, color = cs.primary, fontWeight = FontWeight.SemiBold)
+                            ColorMode.entries.forEachIndexed { index, mode ->
+                                val isSelected = themeSettings.colorMode == mode
+                                val icon = when (mode) {
+                                    ColorMode.SYSTEM -> Icons.Filled.Brightness4
+                                    ColorMode.LIGHT -> Icons.Filled.Brightness7
+                                    ColorMode.DARK -> Icons.Filled.Brightness3
+                                    ColorMode.DARKAMOLED -> Icons.Filled.Brightness1
+                                }
+                                Surface(
+                                    onClick = { onUpdateColorMode(mode) },
+                                    shape = DesktopConnectedShapes.horizontalButtonShape(index, ColorMode.entries.size, selected = isSelected),
+                                    color = if (isSelected) cs.primaryContainer else cs.surfaceContainerHigh,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .semantics {
+                                            role = Role.RadioButton
+                                            selected = isSelected
+                                        }
+                                        .pointerHoverIcon(PointerIcon.Hand)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = icon,
+                                            contentDescription = null,
+                                            tint = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = mode.label,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isSelected) cs.onPrimaryContainer else cs.onSurfaceVariant,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
                         }
-                        Slider(
-                            value = limit,
-                            onValueChange = { limit = it },
-                            onValueChangeFinished = { onUpdateVolumeLimit(limit.roundToInt()) },
-                            valueRange = 10f..60f,
-                            steps = 49
+                    }
+                )
+
+                DesktopExpressiveList(
+                    title = "Volume limit & startup",
+                    content = listOf(
+                        {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text("Maximum volume limit", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                                    Text("${limit.roundToInt()} / 60 ($limitDb)", style = MaterialTheme.typography.bodySmall, color = cs.primary, fontWeight = FontWeight.SemiBold)
+                                }
+                                Slider(
+                                    value = limit,
+                                    onValueChange = { limit = it },
+                                    onValueChangeFinished = { onUpdateVolumeLimit(limit.roundToInt()) },
+                                    valueRange = 10f..60f,
+                                    steps = 49
+                                )
+                            }
+                        },
+                        {
+                            DropdownSetting(
+                                title = "Startup preset",
+                                value = state.startupPresetName.ifEmpty { "Keep hardware state" },
+                                options = listOf("Keep hardware state") + presets.map { it.name },
+                                enabled = true,
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+                                onSelected = { onSetStartupPreset(if (it == "Keep hardware state") "" else it) }
+                            )
+                        }
+                    )
+                )
+
+                if (isWideSettings) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        KeyboardShortcutsList(
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            fillHeight = true
+                        )
+                        LinuxUsbAccessList(
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            fillHeight = true
                         )
                     }
-                    HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.45f))
-                    DropdownSetting(
-                        title = "Startup preset",
-                        value = state.startupPresetName.ifEmpty { "Keep hardware state" },
-                        options = listOf("Keep hardware state") + presets.map { it.name },
-                        enabled = true,
-                        onSelected = { onSetStartupPreset(if (it == "Keep hardware state") "" else it) }
-                    )
-                }
-
-                SectionCard {
-                    Text("Keyboard shortcuts", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
-                    InfoRow("DAC controls", "Ctrl + 1")
-                    InfoRow("Presets", "Ctrl + 2")
-                    InfoRow("Settings", "Ctrl + 3")
-                    InfoRow("Refresh DAC state", "Ctrl + R")
-                    InfoRow("Dismiss error banner", "Esc")
-                }
-
-                SectionCard {
-                    SectionTitle(
-                        icon = Icons.Filled.Usb,
-                        title = "Linux USB access",
-                        supporting = "Supported IDs: 2FC6:F13A and 2FC6:F13B  |  $APP_VERSION_LABEL"
-                    )
-                    Text(
-                        text = "Install linux/70-magivant-dac.rules via linux/install-udev-rule.sh, then reconnect the DAC. Audio playback remains managed by ALSA, PipeWire, or PulseAudio.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = cs.onSurfaceVariant
-                    )
+                } else {
+                    KeyboardShortcutsList(modifier = Modifier.fillMaxWidth())
+                    LinuxUsbAccessList(modifier = Modifier.fillMaxWidth())
                 }
             }
         }
     }
+}
+
+@Composable
+private fun KeyboardShortcutsList(
+    modifier: Modifier = Modifier,
+    fillHeight: Boolean = false
+) {
+    DesktopExpressiveList(
+        modifier = modifier,
+        title = "Keyboard shortcuts",
+        fillItemHeight = fillHeight,
+        content = listOf {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                InfoRow("DAC controls", "Ctrl + 1")
+                InfoRow("Presets", "Ctrl + 2")
+                InfoRow("Settings", "Ctrl + 3")
+                InfoRow("Refresh DAC state", "Ctrl + R")
+                InfoRow("Dismiss error banner", "Esc")
+            }
+        }
+    )
+}
+
+@Composable
+private fun LinuxUsbAccessList(
+    modifier: Modifier = Modifier,
+    fillHeight: Boolean = false
+) {
+    val cs = MaterialTheme.colorScheme
+    DesktopExpressiveList(
+        modifier = modifier,
+        title = "Linux USB access",
+        fillItemHeight = fillHeight,
+        content = listOf {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SectionTitle(
+                    icon = Icons.Filled.Usb,
+                    title = "udev permission rule",
+                    supporting = "IDs: 2FC6:F13A, 2FC6:F13B  |  $APP_VERSION_LABEL"
+                )
+                Text(
+                    text = "Install linux/70-magivant-dac.rules via linux/install-udev-rule.sh, then reconnect the DAC. Audio playback remains managed by ALSA, PipeWire, or PulseAudio.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant
+                )
+            }
+        }
+    )
 }
 
 @Composable
@@ -1578,11 +1710,12 @@ private fun DropdownSetting(
     value: String,
     options: List<String>,
     enabled: Boolean,
+    modifier: Modifier = Modifier,
     onSelected: (String) -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
     var expanded by remember { mutableStateOf(false) }
-    Box {
+    Box(modifier = modifier) {
         Surface(
             onClick = { if (enabled) expanded = true },
             enabled = enabled,
