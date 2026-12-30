@@ -308,8 +308,8 @@ private fun readAppVersionName(context: Context): String = runCatching {
         @Suppress("DEPRECATION")
         context.packageManager.getPackageInfo(context.packageName, 0)
     }
-    pkgInfo.versionName?.takeIf(String::isNotBlank) ?: "3.7-Expressive"
-}.getOrDefault("3.7-Expressive")
+    pkgInfo.versionName?.takeIf(String::isNotBlank) ?: "4.0-Expressive"
+}.getOrDefault("4.0-Expressive")
 
 private fun openUrl(context: Context, url: String) {
     runCatching {
