@@ -34,7 +34,7 @@ This portable image is the common distribution option for Linux systems that do 
 
 The app recognizes Magivant DAC IDs `2FC6:F13A` and `2FC6:F13B`. Linux requires a udev permission rule before a regular desktop user can access the USB control interface.
 
-Open the app and click **Enable USB access** (on the disconnected screen, in **Settings → Linux USB access**, or directly on the permission error banner). The app uses PolicyKit (`pkexec`) to install `/etc/udev/rules.d/70-magivant-dac.rules`, reload udev rules, and apply permissions immediately without unplugging the DAC or interrupting audio playback. The Arch Linux `.pkg.tar.zst` package already includes this rule.
+Open the app and click **Enable USB access** (on the disconnected screen, in **Settings > Linux USB access**, or directly on the permission error banner). The app uses PolicyKit (`pkexec`) to install `/etc/udev/rules.d/70-magivant-dac.rules`, reload udev rules, and apply permissions immediately without unplugging the DAC or interrupting audio playback. The Arch Linux `.pkg.tar.zst` package already includes this rule.
 
 If you are building from source or running in a headless environment without a PolicyKit agent, you can install the rule manually with `sudo`:
 
@@ -185,7 +185,7 @@ Build an RPM package on Fedora, openSUSE, or another RPM-based distribution with
 ./gradlew :desktopApp:packageRpm
 ```
 
-The Compose Desktop packaging tasks are host-native, so create each package on the matching Linux environment. Debian and RPM packages do not install the udev rule; run the supplied script on the target system and reconnect the DAC. The Arch package installs the rule in the system udev rules directory.
+The Compose Desktop packaging tasks are host-native, so create each package on the matching Linux environment. Debian and RPM packages do not install the udev rule; click **Enable USB access** inside the app after installing (or run `bash linux/install-udev-rule.sh` on headless systems). The Arch package installs the rule in `/usr/lib/udev/rules.d/`.
 
 For Arch Linux, build the included package recipe:
 

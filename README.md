@@ -1,75 +1,77 @@
-# Magivant-DAC
-
 <div align="center">
 
-Hardware control companion for the **Leteciel Magivant CS43198 USB DAC** on **Android** and **Linux Desktop**, built with **Material Design 3 Expressive (MD3E)**.
+<img src="desktopApp/src/main/resources/magivant-dac.svg" width="128" alt="Magivant-DAC Logo" />
+
+<h1>Magivant-DAC</h1>
+
+Hardware control app for the Leteciel Magivant CS43198 USB DAC on Android and Linux Desktop, built with Material Design 3 Expressive (MD3E).
 
 [![Latest Release](https://img.shields.io/github/v/release/RapliVx/Magivant-Dac-App?label=release&color=6750A4)](https://github.com/RapliVx/Magivant-Dac-App/releases/latest)
 [![CI](https://github.com/RapliVx/Magivant-Dac-App/actions/workflows/build.yml/badge.svg)](https://github.com/RapliVx/Magivant-Dac-App/actions/workflows/build.yml)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](LICENSE)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Android](https://img.shields.io/badge/Android-10%E2%80%9317%20(API%2029%E2%80%9337)-3DDC84.svg?logo=android&logoColor=white)](#android)
+[![Android](https://img.shields.io/badge/Android-10%20to%2017%20(API%2029%20to%2037)-3DDC84.svg?logo=android&logoColor=white)](#android)
 [![Linux](https://img.shields.io/badge/Linux-x86__64%20%7C%20aarch64-FCC624.svg?logo=linux&logoColor=black)](#linux-desktop)
 
-[Features](#features) · [Screenshots](#screenshots) · [Installation](#installation) · [How It Works](#how-it-works) · [Preset Spec](#json-preset-specification) · [Build from Source](#build-from-source) · [License](#license)
+[Features](#features) · [Screenshots](#screenshots) · [Installation](#installation) · [How It Works](#how-it-works) · [Preset Spec](#json-preset-specification) · [Build from Source](#build-from-source) · [Contributing](CONTRIBUTING.md) · [License](#license)
 
 </div>
 
 ---
 
-**Magivant-DAC** is an open-source replacement for the stock Leteciel controller. It sends vendor-specific USB control transfers directly to the DAC microcontroller to adjust volume attenuation, channel balance, gain, digital filters, and LED state without routing or resampling audio.
+Magivant-DAC replaces the stock Leteciel controller. It sends vendor-specific USB control transfers directly to the DAC microcontroller to adjust volume attenuation, channel balance, gain, digital filters, and LED state without routing or resampling audio.
 
 ### Supported Hardware
 
 | Component | Details |
 | :--- | :--- |
-| **DAC Chip** | Cirrus Logic CS43198 |
-| **USB Audio Bridge** | Comtrue USB Audio Bridge |
-| **Supported USB IDs** | `2FC6:F13A`, `2FC6:F13B` |
-| **Platforms** | Android 10–17 (API 29–37), Linux (`x86_64` and `aarch64` / ARM64) |
+| DAC chip | Cirrus Logic CS43198 |
+| USB audio bridge | Comtrue USB Audio Bridge |
+| Supported USB IDs | `2FC6:F13A`, `2FC6:F13B` |
+| Platforms | Android 10 to 17 (API 29 to 37), Linux (`x86_64` and `aarch64`) |
 
 ---
 
 ## Features
 
-### Hardware Controls
-- **Volume Control**: 0–60 hardware attenuation index synchronized with the DAC, with 0.5 dB step adjustments.
-- **L / R Channel Balance**: Fine stereo trim from `-10` to `+10` with Left/Right bias and center reset.
-- **Gain Stage**: Switch between **Low Gain** (1.0 Vrms / -6 dB) and **High Gain** (2.0 Vrms / 0 dB).
-- **Digital Filters**: Select between all 5 CS43198 reconstruction filters (`Fast LL`, `Fast PC`, `Slow LL`, `Slow PC`, `NOS`).
-- **Indicator LED**: Choose **On**, **Off (No Save)** (volatile), or **Off (Save)** (persistent in hardware memory).
-- **Live Telemetry**: Displays active sample rate, USB mode (UAC 2.0), firmware version, and estimated Vrms output.
+### Hardware controls
+- Adjust volume from 0 to 60 in hardware sync, with 0.5 dB step trimming.
+- Shift left and right channel balance from `-10` to `+10`, with a quick center reset.
+- Switch between Low Gain (1.0 Vrms / -6 dB) and High Gain (2.0 Vrms / 0 dB).
+- Pick any of the 5 CS43198 digital filters: Fast LL, Fast PC, Slow LL, Slow PC, or NOS.
+- Set the status LED to On, Off (No Save) for volatile off, or Off (Save) to persist in hardware memory.
+- Read live sample rate, USB mode (UAC 2.0), firmware version, and estimated Vrms output.
 
-### Presets & Safeguards
-- **JSON Presets (Schema v2)**: Save, apply, import, and export hardware configurations shared seamlessly between Android and Linux.
-- **Startup Auto-Apply**: Automatically apply a chosen preset whenever the DAC connects.
-- **Software Volume Cap**: Configurable maximum volume limit enforced on connection and each refresh.
-- **Mute-First Switching**: Mutes before updating registers sequentially, restores capped volume, and reads back hardware state to confirm.
+### Presets and safeguards
+- Save, apply, import, and export JSON presets (schema v2) that work identically on Android and Linux.
+- Assign a startup preset to apply automatically when the DAC connects.
+- Set a software maximum volume cap enforced on connection and on each refresh.
+- Apply presets mute-first: mute, update registers sequentially, restore capped volume, then read back hardware state to confirm.
 
-### Interface & Localization
-- **Material Design 3 Expressive**: Dynamic **Monet** palette on Android and automatic DE/WM accent color detection on Linux, with **System**, **Light**, **Dark**, and **AMOLED** modes.
-- **Custom Header Banner**: Use the default banner or pick a custom image, animated GIF, or WebP (up to 20 MiB) with a built-in cropper supporting free and preset ratios, rotation, and zoom.
-- **Auto Do Not Disturb (Android)**: Optional dedicated DND rule that activates only while the DAC is connected.
-- **10 Languages**: Follows your OS display language automatically or can be switched in Settings (`English`, `Bahasa Indonesia`, `日本語`, `简体中文`, `한국어`, `Español`, `Français`, `Deutsch`, `Português`, `Русский`).
-- **Universal In-App USB Setup (Linux)**: One-click udev rule installation directly inside the app via PolicyKit (`pkexec`)—no separate helper archive required.
+### Interface and localization
+- Uses Material Design 3 Expressive with Monet dynamic color on Android and DE/WM accent detection on Linux, supporting System, Light, Dark, and AMOLED modes.
+- Supports custom header images, animated GIFs, and WebP files (up to 20 MiB) with a built-in cropper for free or preset ratios, rotation, and zoom.
+- Offers optional Auto Do Not Disturb on Android using a dedicated rule active only while the DAC is connected.
+- Ships in 10 languages, following the OS display language automatically or selectable in Settings: English, Bahasa Indonesia, 日本語, 简体中文, 한국어, Español, Français, Deutsch, Português, and Русский.
+- Installs Linux udev permissions from inside the app via PolicyKit (`pkexec`), so no separate helper download is needed.
 
 ---
 
 ## Screenshots
 
 <div align="center">
-  <img src="screenshoot/screenshoot1.jpg" width="180" alt="Magivant-DAC Home Controls"/>
-  <img src="screenshoot/screenshoot2.jpg" width="180" alt="Magivant-DAC Filter and LED Controls"/>
-  <img src="screenshoot/screenshoot3.jpg" width="180" alt="Magivant-DAC Presets"/>
-  <img src="screenshoot/screenshoot4.jpg" width="180" alt="Magivant-DAC Settings"/>
-  <img src="screenshoot/screenshoot5.jpg" width="180" alt="Magivant-DAC Customization"/>
+  <img src="screenshoot/screenshoot1.jpg" width="180" alt="Magivant-DAC home controls"/>
+  <img src="screenshoot/screenshoot2.jpg" width="180" alt="Magivant-DAC filter and LED controls"/>
+  <img src="screenshoot/screenshoot3.jpg" width="180" alt="Magivant-DAC presets"/>
+  <img src="screenshoot/screenshoot4.jpg" width="180" alt="Magivant-DAC settings"/>
+  <img src="screenshoot/screenshoot5.jpg" width="180" alt="Magivant-DAC customization"/>
 </div>
 
 ---
 
 ## Installation
 
-Download the latest release assets from **[GitHub Releases](https://github.com/RapliVx/Magivant-Dac-App/releases/latest)**. You can verify downloaded files against `SHA256SUMS.txt`:
+Download release assets from [GitHub Releases](https://github.com/RapliVx/Magivant-Dac-App/releases/latest). To verify downloads against `SHA256SUMS.txt`:
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS.txt
@@ -77,26 +79,26 @@ sha256sum -c --ignore-missing SHA256SUMS.txt
 
 ### Android
 
-Requires **Android 10 (API 29)** or newer up to **Android 17 (API 37)**.
+Requires Android 10 (API 29) through Android 17 (API 37).
 
 1. Download `Magivant-DAC-<version>.apk` from the [latest release](https://github.com/RapliVx/Magivant-Dac-App/releases/latest).
-2. Install the APK on your device (enable *Install unknown apps* if prompted).
-3. Open **Magivant-DAC**, connect your Leteciel Magivant USB DAC, and tap **Scan USB**.
-4. Approve the Android USB Host permission prompt to load hardware controls.
+2. Install the APK on your device. Enable *Install unknown apps* if Android prompts you.
+3. Open Magivant-DAC, plug in your Leteciel Magivant USB DAC, and tap **Scan USB**.
+4. Approve the Android USB Host permission dialog to load hardware controls.
 
-> **Note:** For **Auto Do Not Disturb**, grant Notification Policy access when prompted in Settings.
+If you enable Auto Do Not Disturb, grant Notification Policy access when prompted in Settings.
 
 ### Linux Desktop
 
-Native builds are provided for both **`x86_64`** and **`aarch64` (ARM64)** and bundle their own JVM runtime and `libusb` (`usb4java`). No separate Java installation is required for end users.
+Native builds target `x86_64` and `aarch64` (ARM64) and bundle their own JVM runtime and `libusb` (`usb4java`). You do not need to install Java separately.
 
-#### AppImage (Universal Direct Binary)
+#### AppImage
 ```bash
 chmod +x Magivant-DAC-*.AppImage
 ./Magivant-DAC-*.AppImage
 ```
 
-#### Portable Archive (`.tar.gz`)
+#### Portable archive (`.tar.gz`)
 ```bash
 tar -xzf Magivant-DAC-Linux-<arch>-<version>.tar.gz
 ./magivant-dac/bin/magivant-dac
@@ -122,68 +124,68 @@ sudo pacman -U ./magivant-dac-<version>-*-<arch>.pkg.tar.zst
 magivant-dac
 ```
 
-#### Linux USB Permission Setup
+#### Linux USB permission setup
 
-The Arch Linux `.pkg.tar.zst` package already includes the udev rule. For `.AppImage`, `.tar.gz`, `.deb`, or `.rpm`:
+The Arch Linux `.pkg.tar.zst` package already includes the udev rule. For `.AppImage`, `.tar.gz`, `.deb`, and `.rpm`:
 
-1. Open **Magivant-DAC**.
-2. Click **Enable USB access** on the **Linux USB access** card on the home screen, in **Settings → Linux USB access**, or directly on the permission error banner.
-3. Confirm the PolicyKit (`pkexec`) prompt. The app installs `/etc/udev/rules.d/70-magivant-dac.rules` using universal permissions (`MODE="0666"`, `TAG+="uaccess"`, `TAG+="udev-acl"`) and applies access immediately—no unplugging or audio restart required.
+1. Open Magivant-DAC.
+2. Click **Enable USB access** on the home screen's Linux USB access card, inside **Settings > Linux USB access**, or on the permission error banner.
+3. Approve the PolicyKit (`pkexec`) prompt. The app installs `/etc/udev/rules.d/70-magivant-dac.rules` with `MODE="0666"`, `TAG+="uaccess"`, and `TAG+="udev-acl"`, then applies permissions immediately without unplugging the DAC or interrupting audio.
 
-For headless systems without a PolicyKit agent, you can install the rule manually from a cloned repository:
+On headless systems without a PolicyKit agent, install the rule manually from a cloned repository:
 
 ```bash
 bash linux/install-udev-rule.sh
 ```
 
-For bit-perfect sample rate configuration on **PipeWire / WirePlumber**, **PulseAudio**, or **direct ALSA**, see [linux/README.md](linux/README.md).
+For bit-perfect sample rate configuration on PipeWire/WirePlumber, PulseAudio, or direct ALSA, read [linux/README.md](linux/README.md).
 
 ---
 
 ## How It Works
 
-1. **Device Detection**: Android uses `UsbManager` and Linux uses `libusb` (via `usb4java`) to match VID/PID `2FC6:F13A` and `2FC6:F13B`.
-2. **Endpoint 0 Control Transfers**: Hardware settings are sent as vendor-specific USB control transfers on endpoint 0 (`0x43` / `0xC3`). The app never claims the audio streaming interface or processes PCM audio.
-3. **Read-Back Verification**: After writing changes or applying a preset, registers are read back over USB before updating reactive Kotlin `StateFlow` UI state.
-4. **Disconnect Safety**: Disconnecting cancels pending USB operations cleanly.
+1. Android uses `UsbManager` and Linux uses `libusb` (through `usb4java`) to match VID/PID `2FC6:F13A` and `2FC6:F13B`.
+2. The app sends vendor-specific USB control transfers on endpoint 0 (`0x43` / `0xC3`). It does not claim the audio streaming interface or touch PCM audio.
+3. After writing register changes or applying a preset, the app reads registers back over USB before updating Kotlin `StateFlow` UI state.
+4. Disconnecting cancels pending USB operations cleanly.
 
 ### Safeguards
-- JSON preset imports are capped at **64 KiB** and validated before atomic disk writes.
-- Version 1 presets remain readable; newly saved presets use schema version 2 with exact `rawVolumeReg`.
-- Custom header images are copied into app storage (up to **20 MiB**), preserving animated GIF and WebP frames.
-- Displayed Vrms values are calculated estimates based on the active register and assumed gain rail, not live electrical measurements.
+- JSON preset imports are capped at 64 KiB and validated before atomic disk writes.
+- Schema v1 presets remain readable; new presets save as schema v2 with the exact `rawVolumeReg` byte.
+- Custom header images are copied into app storage (up to 20 MiB), keeping animated GIF and WebP frames intact.
+- Displayed Vrms numbers are estimates derived from the active register and assumed gain rail, not live electrical measurements.
 
 ---
 
 ## JSON Preset Specification
 
-| Field | Type | Range / Constraints | Description |
+| Field | Type | Range / constraints | Description |
 | :--- | :--- | :--- | :--- |
-| `name` | `String` | 1–80 chars, no path separators or control chars | Preset display name. |
+| `name` | `String` | 1 to 80 chars, no path separators or control chars | Preset display name. |
 | `schemaVersion` | `Integer` | `1` or `2` | Optional in v1; always `2` for newly saved presets. |
-| `rawVolumeReg` | `Integer` | `0`–`255` (required in v2) | Exact CS43198 attenuation register (preserves 0.5 dB steps). |
-| `volumeIndex` | `Integer` | `0`–`60` | Discrete volume step (`0` = Mute, `60` = 0 dBFS). |
-| `balanceBaseValue` | `Integer` | `-10`–`10` | Stereo balance offset (`< 0` Left bias, `> 0` Right bias). |
+| `rawVolumeReg` | `Integer` | `0` to `255` (required in v2) | Exact CS43198 attenuation register (preserves 0.5 dB steps). |
+| `volumeIndex` | `Integer` | `0` to `60` | Discrete volume step (`0` = Mute, `60` = 0 dBFS). |
+| `balanceBaseValue` | `Integer` | `-10` to `10` | Stereo balance offset (negative leans Left, positive leans Right). |
 | `isHighGain` | `Boolean` | `true` / `false` | `false` = Low Gain (1.0 Vrms), `true` = High Gain (2.0 Vrms). |
-| `digitalFilterPos` | `Integer` | `0`–`4` | Digital interpolation filter mode (see table below). |
-| `ledPos` | `Integer` | `0`–`2` | Physical status LED mode (see table below). |
+| `digitalFilterPos` | `Integer` | `0` to `4` | Digital interpolation filter mode. |
+| `ledPos` | `Integer` | `0` to `2` | Physical status LED mode. |
 
 <details>
-<summary><strong>Filter & LED Enumerations + Sample JSON</strong></summary>
+<summary>Filter and LED enumerations + sample JSON</summary>
 
-#### Digital Filters (`digitalFilterPos`)
-- `0` — Fast Roll-off, Low Latency
-- `1` — Fast Roll-off, Phase-compensated
-- `2` — Slow Roll-off, Low Latency
-- `3` — Slow Roll-off, Phase-compensated
-- `4` — Non-Oversampling (NOS)
+#### Digital filters (`digitalFilterPos`)
+- `0`: Fast Roll-off, Low Latency
+- `1`: Fast Roll-off, Phase-compensated
+- `2`: Slow Roll-off, Low Latency
+- `3`: Slow Roll-off, Phase-compensated
+- `4`: Non-Oversampling (NOS)
 
-#### LED Modes (`ledPos`)
-- `0` — On (active during operation)
-- `1` — Off (No Save / volatile, resets after power cycle)
-- `2` — Off (Save / persistent, stored in hardware memory)
+#### LED modes (`ledPos`)
+- `0`: On (illuminated during operation)
+- `1`: Off (No Save, volatile, resets after power cycle)
+- `2`: Off (Save, persistent in hardware memory)
 
-#### Sample Preset (`schemaVersion: 2`)
+#### Sample preset (`schemaVersion: 2`)
 ```json
 {
   "schemaVersion": 2,
@@ -204,11 +206,11 @@ For bit-perfect sample rate configuration on **PipeWire / WirePlumber**, **Pulse
 ## Build from Source
 
 ### Prerequisites
-- **JDK 21** (full JDK including `javac`, `jlink`, and `jpackage`)
-- **Android SDK Platform 37** (required for `:app` tasks only; not needed for `:desktopApp`)
-- A physical **Leteciel Magivant USB DAC** for hardware testing
+- Full JDK 21 (including `javac`, `jlink`, and `jpackage`)
+- Android SDK Platform 37 (needed for `:app` only; `:desktopApp` builds without it)
+- A physical Leteciel Magivant USB DAC for testing USB control transfers
 
-### Clone the Repository
+### Clone
 ```bash
 git clone https://github.com/RapliVx/Magivant-Dac-App.git
 cd Magivant-Dac-App
@@ -220,17 +222,17 @@ export ANDROID_HOME=/path/to/android-sdk
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-For signed release APKs, provide `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` as Gradle properties (or `ORG_GRADLE_PROJECT_*` environment variables). Release builds intentionally fail if signing credentials are missing.
+Release APKs require `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` as Gradle properties (or `ORG_GRADLE_PROJECT_*` environment variables). Release builds fail if signing credentials are missing.
 
 ### Linux Desktop
 ```bash
-# Run directly from source
+# Run from source
 ./gradlew :desktopApp:run
 
-# Run tests and build portable app image
+# Run tests and build the portable app image
 ./gradlew :shared:test :desktopApp:test :desktopApp:createDistributable
 
-# Build native packages (build on matching CPU architecture)
+# Build native packages on matching CPU architecture
 ./gradlew :desktopApp:packageDeb :desktopApp:packageRpm
 bash linux/package-arch-from-appimage.sh
 ```
@@ -241,12 +243,15 @@ See [linux/README.md](linux/README.md) for packaging dependencies and distributi
 
 ## Contributing
 
-Issues and pull requests are welcome on [GitHub](https://github.com/RapliVx/Magivant-Dac-App/issues). Before submitting a PR, please ensure the relevant tests pass (`:shared:test`, `:desktopApp:test`, `:app:testDebugUnitTest`, and `:app:lintDebug`).
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for project structure, localization rules, hardware invariants, testing commands, and pull request guidelines.
+
+- Report bugs or request features in [Issues](https://github.com/RapliVx/Magivant-Dac-App/issues).
+- View project contributors on the [Contributors](https://github.com/RapliVx/Magivant-Dac-App/graphs/contributors) page.
 
 ---
 
 ## License
 
-Copyright (C) 2026 **Rafi Aditya (RapliVx)**
+Copyright (C) 2026 Rafi Aditya (RapliVx)
 
-This project is licensed under the **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)**. See the [LICENSE](LICENSE) file for the full license text.
+This project is licensed under the GNU Affero General Public License v3.0 (`AGPL-3.0-only`). See [LICENSE](LICENSE) for the full license text.
