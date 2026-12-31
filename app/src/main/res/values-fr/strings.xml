@@ -29,9 +29,18 @@
     <string name="info_startup_preset">Préréglage de démarrage</string>
     <string name="startup_keep_hardware">Conserver l\'état matériel</string>
     <string name="linux_usb_access_title">Accès USB Linux</string>
-    <string name="linux_usb_access_short_desc">Nécessite 70-magivant-dac.rules (via linux/install-udev-rule.sh). Reconnectez le DAC après installation.</string>
+    <string name="linux_usb_access_short_desc">Installez ici la règle de permission USB Linux avant de brancher votre DAC.</string>
+    <string name="linux_usb_access_installed_desc">La règle de permission USB Linux est active et prête pour votre DAC.</string>
+    <string name="action_reinstall_short">Réinstaller</string>
     <string name="linux_usb_rule_title">Règle d\'autorisation udev</string>
-    <string name="linux_usb_access_full_desc">Installez linux/70-magivant-dac.rules via linux/install-udev-rule.sh puis reconnectez le DAC. La lecture audio reste gérée par ALSA, PipeWire ou PulseAudio.</string>
+    <string name="linux_usb_access_full_desc">Cliquez sur Activer l\'accès USB pour installer /etc/udev/rules.d/70-magivant-dac.rules via PolicyKit et appliquer les droits immédiatement sans débrancher le DAC. La lecture audio reste gérée par ALSA, PipeWire ou PulseAudio.</string>
+    <string name="action_enable_usb_access">Activer l\'accès USB</string>
+    <string name="action_reinstall_usb_access">Réinstaller la règle USB</string>
+    <string name="usb_access_installed_badge">Installée</string>
+    <string name="usb_access_not_installed_badge">Configuration requise</string>
+    <string name="usb_access_installing">Activation…</string>
+    <string name="usb_access_polkit_missing">Aucun agent d\'authentification PolicyKit (pkexec) trouvé. Installez /etc/udev/rules.d/70-magivant-dac.rules avec sudo.</string>
+    <string name="usb_access_install_failed">Échec de l\'installation de la règle USB : %1$s</string>
 
     <!-- Volume, balance & hardware processing -->
     <string name="section_volume_balance">Volume &amp; balance des canaux</string>

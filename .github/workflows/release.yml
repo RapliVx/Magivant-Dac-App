@@ -20,11 +20,6 @@ on:
         required: false
         type: boolean
         default: false
-      tag_name:
-        description: Optional tag override (defaults to v<version>).
-        required: false
-        type: string
-        default: ''
 
 permissions:
   contents: read
@@ -74,7 +69,6 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           PLATFORMS: ${{ inputs.platforms || 'all' }}
-          TAG_OVERRIDE: ${{ inputs.tag_name || '' }}
           RELEASE_EVENT_TAG: ${{ github.event.release.tag_name || '' }}
           ANDROID_VERSION: ${{ needs.build-platforms.outputs.android-version }}
           LINUX_VERSION: ${{ needs.build-platforms.outputs.linux-version }}
@@ -82,8 +76,6 @@ jobs:
           set -euo pipefail
           if [[ "$EVENT_NAME" == "release" ]]; then
             TAG="$RELEASE_EVENT_TAG"
-          elif [[ -n "$TAG_OVERRIDE" ]]; then
-            TAG="$TAG_OVERRIDE"
           elif [[ "$PLATFORMS" == "linux" ]]; then
             TAG="v${LINUX_VERSION}-desktop"
           else
@@ -127,9 +119,8 @@ jobs:
             - Debian / Ubuntu / Mint: `.deb`
             - Fedora / RHEL / openSUSE: `.rpm`
             - Arch Linux / Manjaro / EndeavourOS: `.pkg.tar.zst`
-            - USB permission helper: `*-USB-access.tar.gz`
 
-            Install the udev rule and reconnect the DAC before using hardware controls.
+            Linux USB permissions can be enabled directly inside the app with one click (and are preinstalled in the Arch `.pkg.tar.zst` package).
 
             **Android installation:** Download the `.apk` file below, install it, then connect your Leteciel DAC and grant USB access.
 

@@ -50,6 +50,9 @@ class DesktopDacController(
 
     private val _presets = MutableStateFlow<List<DacPreset>>(emptyList())
     val presets: StateFlow<List<DacPreset>> = _presets.asStateFlow()
+
+    private val _usbAccessDenied = MutableStateFlow(false)
+    val usbAccessDenied: StateFlow<Boolean> = _usbAccessDenied.asStateFlow()
     private val presetLoadJob = scope.launch {
         presetMutex.withLock {
             runCatching { presetStore.getAllPresets() }
@@ -72,6 +75,7 @@ class DesktopDacController(
             presetLoadJob.join()
             operationMutex.withLock {
                 if (_uiState.value.isConnected || _uiState.value.isSyncing) return@withLock
+                _usbAccessDenied.value = false
                 _uiState.update {
                     it.copy(
                         isSyncing = true,
@@ -106,6 +110,7 @@ class DesktopDacController(
                     throw error
                 } catch (error: Exception) {
                     activeDevice = null
+                    _usbAccessDenied.value = error is UsbAccessDeniedException
                     runCatching { transport.disconnect() }
                     _uiState.update {
                         it.copy(
@@ -134,6 +139,7 @@ class DesktopDacController(
             operationMutex.withLock {
                 runCatching { transport.disconnect() }
                 activeDevice = null
+                _usbAccessDenied.value = false
                 _uiState.update {
                     DacUiState(
                         maxVolumeIndex = it.maxVolumeIndex,
@@ -457,7 +463,10 @@ class DesktopDacController(
         presetStore.exportTo(file, preset)
     }
 
-    fun clearError() = _uiState.update { it.copy(errorMessage = null) }
+    fun clearError() {
+        _usbAccessDenied.value = false
+        _uiState.update { it.copy(errorMessage = null) }
+    }
 
     fun reportError(message: String) = showError(message)
 

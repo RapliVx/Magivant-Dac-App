@@ -32,9 +32,18 @@
     <string name="info_startup_preset">Startup preset</string>
     <string name="startup_keep_hardware">Keep hardware state</string>
     <string name="linux_usb_access_title">Linux USB access</string>
-    <string name="linux_usb_access_short_desc">Requires 70-magivant-dac.rules (via linux/install-udev-rule.sh). Reconnect the DAC after installing.</string>
+    <string name="linux_usb_access_short_desc">Install the Linux USB permission rule here before connecting your DAC.</string>
+    <string name="linux_usb_access_installed_desc">Linux USB permission rule is active and ready for your DAC.</string>
+    <string name="action_reinstall_short">Reinstall</string>
     <string name="linux_usb_rule_title">udev permission rule</string>
-    <string name="linux_usb_access_full_desc">Install linux/70-magivant-dac.rules via linux/install-udev-rule.sh, then reconnect the DAC. Audio playback remains managed by ALSA, PipeWire, or PulseAudio.</string>
+    <string name="linux_usb_access_full_desc">Click Enable USB access to install /etc/udev/rules.d/70-magivant-dac.rules via PolicyKit and apply permissions immediately without unplugging. Audio playback remains managed by ALSA, PipeWire, or PulseAudio.</string>
+    <string name="action_enable_usb_access">Enable USB access</string>
+    <string name="action_reinstall_usb_access">Reinstall USB rule</string>
+    <string name="usb_access_installed_badge">Installed</string>
+    <string name="usb_access_not_installed_badge">Setup required</string>
+    <string name="usb_access_installing">Enabling…</string>
+    <string name="usb_access_polkit_missing">No PolicyKit authentication agent (pkexec) was found. Install /etc/udev/rules.d/70-magivant-dac.rules with sudo.</string>
+    <string name="usb_access_install_failed">Failed to install USB rule: %1$s</string>
 
     <!-- Volume, balance & hardware processing -->
     <string name="section_volume_balance">Volume &amp; Channel Balance</string>

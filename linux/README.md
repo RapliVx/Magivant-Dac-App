@@ -32,15 +32,17 @@ This portable image is the common distribution option for Linux systems that do 
 
 ## Install the DAC USB permission rule
 
-The app recognizes Magivant DAC IDs `2FC6:F13A` and `2FC6:F13B`. Linux requires a udev permission rule before a regular desktop user can access the USB control interface. On a system with `sudo` and `udevadm`, run:
+The app recognizes Magivant DAC IDs `2FC6:F13A` and `2FC6:F13B`. Linux requires a udev permission rule before a regular desktop user can access the USB control interface.
+
+Open the app and click **Enable USB access** (on the disconnected screen, in **Settings → Linux USB access**, or directly on the permission error banner). The app uses PolicyKit (`pkexec`) to install `/etc/udev/rules.d/70-magivant-dac.rules`, reload udev rules, and apply permissions immediately without unplugging the DAC or interrupting audio playback. The Arch Linux `.pkg.tar.zst` package already includes this rule.
+
+If you are building from source or running in a headless environment without a PolicyKit agent, you can install the rule manually with `sudo`:
 
 ```bash
 bash linux/install-udev-rule.sh
 ```
 
-For a GitHub release, download and extract the matching `Magivant-DAC-Linux-<architecture>-USB-access.tar.gz`, then run `bash install-udev-rule.sh` from the extracted folder.
-
-Then unplug and reconnect the DAC. The rule grants access to the active logged-in user through the `uaccess` tag. Systems without a logind-compatible session manager may need an administrator to adapt the rule to their local USB access group. Audio playback itself remains managed by the system audio stack (ALSA, PipeWire, or PulseAudio); this app only changes DAC hardware settings.
+The rule uses universal `MODE="0666"`, `TAG+="uaccess"`, and `TAG+="udev-acl"` permissions so it works across systemd-udev, elogind, eudev, ConsoleKit, seatd, and non-logind Linux distributions without manual group configuration. Audio playback itself remains managed by the system audio stack (ALSA, PipeWire, or PulseAudio); this app only changes DAC hardware settings.
 
 ## PCM sample rate troubleshooting on Linux
 

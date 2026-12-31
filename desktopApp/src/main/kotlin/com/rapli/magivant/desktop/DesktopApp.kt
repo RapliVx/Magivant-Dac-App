@@ -96,7 +96,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -164,6 +167,41 @@ fun DesktopApp(
 ) {
     val state by controller.uiState.collectAsState()
     val presets by controller.presets.collectAsState()
+    val usbAccessDenied by controller.usbAccessDenied.collectAsState()
+    val strings = LocalDesktopStrings.current
+    val coroutineScope = rememberCoroutineScope()
+    var usbRuleInstalled by remember { mutableStateOf(false) }
+    var isInstallingUsbRule by remember { mutableStateOf(false) }
+    LaunchedEffect(page) {
+        usbRuleInstalled = withContext(Dispatchers.IO) { LinuxUdevRuleManager.isRuleInstalled() }
+    }
+    val onInstallUsbRule: () -> Unit = {
+        if (!isInstallingUsbRule) {
+            coroutineScope.launch {
+                isInstallingUsbRule = true
+                val result = try {
+                    LinuxUdevRuleManager.installRule()
+                } finally {
+                    isInstallingUsbRule = false
+                }
+                when (result) {
+                    UdevInstallResult.Installed -> {
+                        usbRuleInstalled = true
+                        controller.clearError()
+                        delay(150)
+                        controller.connect()
+                    }
+                    UdevInstallResult.Cancelled -> Unit
+                    UdevInstallResult.PolkitUnavailable -> {
+                        controller.reportError(strings.get("usb_access_polkit_missing"))
+                    }
+                    is UdevInstallResult.Failed -> {
+                        controller.reportError(strings.format("usb_access_install_failed", result.message))
+                    }
+                }
+            }
+        }
+    }
     var selectedPreset by remember { mutableStateOf<DacPreset?>(null) }
     var lastErrorMessage by remember { mutableStateOf(state.errorMessage) }
     LaunchedEffect(state.errorMessage) {
@@ -214,6 +252,9 @@ fun DesktopApp(
                         ErrorBanner(
                             message = message,
                             isConnected = state.hasDeviceState,
+                            showInstallUsbAction = usbAccessDenied,
+                            isInstallingUsbRule = isInstallingUsbRule,
+                            onInstallUsbRule = onInstallUsbRule,
                             onRetry = {
                                 controller.clearError()
                                 if (state.hasDeviceState) controller.refresh() else controller.connect()
@@ -243,8 +284,10 @@ fun DesktopApp(
                                 isWide = isWide,
                                 customBannerPath = customBannerPath,
                                 controller = controller,
-                                onOpenPresets = { onPageSelected(DesktopPage.PRESETS) },
-                                onOpenSettings = { onPageSelected(DesktopPage.SETTINGS) }
+                                usbRuleInstalled = usbRuleInstalled,
+                                isInstallingUsbRule = isInstallingUsbRule,
+                                onInstallUsbRule = onInstallUsbRule,
+                                onOpenPresets = { onPageSelected(DesktopPage.PRESETS) }
                             )
                             DesktopPage.PRESETS -> PresetsWorkspace(
                                 state = state,
@@ -272,7 +315,10 @@ fun DesktopApp(
                                 onSelectBannerFile = onSelectBannerFile,
                                 onClearBanner = onClearBanner,
                                 onUpdateVolumeLimit = controller::setMaxVolumeLimit,
-                                onSetStartupPreset = controller::setStartupPreset
+                                onSetStartupPreset = controller::setStartupPreset,
+                                usbRuleInstalled = usbRuleInstalled,
+                                isInstallingUsbRule = isInstallingUsbRule,
+                                onInstallUsbRule = onInstallUsbRule
                             )
                             DesktopPage.ABOUT -> AboutWorkspace(appLogo = appLogo)
                         }
@@ -590,8 +636,10 @@ private fun DacWorkspace(
     isWide: Boolean,
     customBannerPath: String?,
     controller: DesktopDacController,
-    onOpenPresets: () -> Unit,
-    onOpenSettings: () -> Unit
+    usbRuleInstalled: Boolean,
+    isInstallingUsbRule: Boolean,
+    onInstallUsbRule: () -> Unit,
+    onOpenPresets: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
     val themeMeta = LocalDesktopThemeMeta.current
@@ -612,9 +660,11 @@ private fun DacWorkspace(
                 DisconnectedPaneContent(
                     state = state,
                     presetCount = presets.size,
+                    usbRuleInstalled = usbRuleInstalled,
+                    isInstallingUsbRule = isInstallingUsbRule,
+                    onInstallUsbRule = onInstallUsbRule,
                     onConnect = controller::connect,
-                    onOpenPresets = onOpenPresets,
-                    onOpenSettings = onOpenSettings
+                    onOpenPresets = onOpenPresets
                 )
             }
         } else if (isWide) {
@@ -699,9 +749,11 @@ private fun DacWorkspace(
 private fun DisconnectedPaneContent(
     state: DacUiState,
     presetCount: Int,
+    usbRuleInstalled: Boolean,
+    isInstallingUsbRule: Boolean,
+    onInstallUsbRule: () -> Unit,
     onConnect: () -> Unit,
-    onOpenPresets: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenPresets: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
     val strings = LocalDesktopStrings.current
@@ -847,23 +899,61 @@ private fun DisconnectedPaneContent(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = strings.get("linux_usb_access_title"),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = cs.onSurface
+                                )
+                                UsbRuleStatusBadge(installed = usbRuleInstalled)
+                            }
                             Text(
-                                text = strings.get("linux_usb_access_title"),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = cs.onSurface
-                            )
-                            Text(
-                                text = strings.get("linux_usb_access_short_desc"),
+                                text = strings.get(
+                                    if (usbRuleInstalled) "linux_usb_access_installed_desc" else "linux_usb_access_short_desc"
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = cs.onSurfaceVariant
                             )
                         }
-                        TextButton(
-                            onClick = onOpenSettings,
-                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
-                        ) {
-                            Text(strings.get("tab_settings"))
+                        if (!usbRuleInstalled) {
+                            FilledTonalButton(
+                                onClick = onInstallUsbRule,
+                                enabled = !isInstallingUsbRule,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                            ) {
+                                if (isInstallingUsbRule) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(14.dp),
+                                        strokeWidth = 2.dp
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(strings.get("usb_access_installing"))
+                                } else {
+                                    Text(strings.get("action_enable_usb_access"))
+                                }
+                            }
+                        } else {
+                            TextButton(
+                                onClick = onInstallUsbRule,
+                                enabled = !isInstallingUsbRule,
+                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                            ) {
+                                if (isInstallingUsbRule) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(14.dp),
+                                        strokeWidth = 2.dp
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(strings.get("usb_access_installing"))
+                                } else {
+                                    Text(strings.get("action_reinstall_short"))
+                                }
+                            }
                         }
                     }
                 }
@@ -1609,7 +1699,10 @@ private fun SettingsWorkspace(
     onSelectBannerFile: (File) -> Unit,
     onClearBanner: () -> Unit,
     onUpdateVolumeLimit: (Int) -> Unit,
-    onSetStartupPreset: (String) -> Unit
+    onSetStartupPreset: (String) -> Unit,
+    usbRuleInstalled: Boolean,
+    isInstallingUsbRule: Boolean,
+    onInstallUsbRule: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
     val themeMeta = LocalDesktopThemeMeta.current
@@ -1908,12 +2001,20 @@ private fun SettingsWorkspace(
                         )
                         LinuxUsbAccessList(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
-                            fillHeight = true
+                            fillHeight = true,
+                            usbRuleInstalled = usbRuleInstalled,
+                            isInstallingUsbRule = isInstallingUsbRule,
+                            onInstallUsbRule = onInstallUsbRule
                         )
                     }
                 } else {
                     KeyboardShortcutsList(modifier = Modifier.fillMaxWidth())
-                    LinuxUsbAccessList(modifier = Modifier.fillMaxWidth())
+                    LinuxUsbAccessList(
+                        modifier = Modifier.fillMaxWidth(),
+                        usbRuleInstalled = usbRuleInstalled,
+                        isInstallingUsbRule = isInstallingUsbRule,
+                        onInstallUsbRule = onInstallUsbRule
+                    )
                 }
             }
         }
@@ -1947,9 +2048,32 @@ private fun KeyboardShortcutsList(
 }
 
 @Composable
+private fun UsbRuleStatusBadge(installed: Boolean) {
+    val cs = MaterialTheme.colorScheme
+    val strings = LocalDesktopStrings.current
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = if (installed) cs.primaryContainer else cs.tertiaryContainer
+    ) {
+        Text(
+            text = strings.get(if (installed) "usb_access_installed_badge" else "usb_access_not_installed_badge"),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = if (installed) cs.onPrimaryContainer else cs.onTertiaryContainer,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+@Composable
 private fun LinuxUsbAccessList(
     modifier: Modifier = Modifier,
-    fillHeight: Boolean = false
+    fillHeight: Boolean = false,
+    usbRuleInstalled: Boolean,
+    isInstallingUsbRule: Boolean,
+    onInstallUsbRule: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
     val strings = LocalDesktopStrings.current
@@ -1962,16 +2086,66 @@ private fun LinuxUsbAccessList(
                 modifier = Modifier.fillMaxWidth().padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                SectionTitle(
-                    icon = Icons.Filled.Usb,
-                    title = strings.get("linux_usb_rule_title"),
-                    supporting = "IDs: 2FC6:F13A, 2FC6:F13B  |  $APP_VERSION_LABEL"
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    SectionTitle(
+                        icon = Icons.Filled.Usb,
+                        title = strings.get("linux_usb_rule_title"),
+                        supporting = "IDs: 2FC6:F13A, 2FC6:F13B  |  $APP_VERSION_LABEL",
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    UsbRuleStatusBadge(installed = usbRuleInstalled)
+                }
                 Text(
                     text = strings.get("linux_usb_access_full_desc"),
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.onSurfaceVariant
                 )
+                if (!usbRuleInstalled) {
+                    FilledTonalButton(
+                        onClick = onInstallUsbRule,
+                        enabled = !isInstallingUsbRule,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                    ) {
+                        if (isInstallingUsbRule) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(strings.get("usb_access_installing"))
+                        } else {
+                            Icon(Icons.Filled.Usb, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(strings.get("action_enable_usb_access"))
+                        }
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = onInstallUsbRule,
+                        enabled = !isInstallingUsbRule,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                    ) {
+                        if (isInstallingUsbRule) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(strings.get("usb_access_installing"))
+                        } else {
+                            Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(strings.get("action_reinstall_usb_access"))
+                        }
+                    }
+                }
             }
         }
     )
@@ -2217,9 +2391,18 @@ private fun DropdownSetting(
 }
 
 @Composable
-private fun SectionTitle(icon: ImageVector, title: String, supporting: String) {
+private fun SectionTitle(
+    icon: ImageVector,
+    title: String,
+    supporting: String,
+    modifier: Modifier = Modifier
+) {
     val cs = MaterialTheme.colorScheme
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Surface(shape = RoundedCornerShape(12.dp), color = cs.secondaryContainer) {
             Icon(
                 imageVector = icon,
@@ -2239,6 +2422,9 @@ private fun SectionTitle(icon: ImageVector, title: String, supporting: String) {
 private fun ErrorBanner(
     message: String,
     isConnected: Boolean,
+    showInstallUsbAction: Boolean = false,
+    isInstallingUsbRule: Boolean = false,
+    onInstallUsbRule: () -> Unit = {},
     onRetry: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -2261,6 +2447,25 @@ private fun ErrorBanner(
                 color = cs.onErrorContainer,
                 modifier = Modifier.weight(1f)
             )
+            if (showInstallUsbAction) {
+                FilledTonalButton(
+                    onClick = onInstallUsbRule,
+                    enabled = !isInstallingUsbRule,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                ) {
+                    if (isInstallingUsbRule) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(14.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(strings.get("usb_access_installing"))
+                    } else {
+                        Text(strings.get("action_enable_usb_access"))
+                    }
+                }
+            }
             TextButton(onClick = onRetry, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) {
                 Text(if (isConnected) strings.get("action_retry") else strings.get("action_scan"), color = cs.onErrorContainer, fontWeight = FontWeight.Bold)
             }

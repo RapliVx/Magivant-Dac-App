@@ -23,6 +23,8 @@ data class ConnectedDac(val productId: Int) {
         }
 }
 
+class UsbAccessDeniedException(message: String) : IOException(message)
+
 interface DesktopDacTransport : AutoCloseable {
     suspend fun connect(): ConnectedDac?
     suspend fun sendCommand(commandId: Byte, value1: Byte, value2: Byte = 0, value3: Byte = 0)
@@ -138,12 +140,12 @@ class LinuxDacTransport : DesktopDacTransport {
         handle = null
     }
 
-    private fun usbError(message: String, result: Int) = IOException(
-        when (result) {
-            LibUsb.ERROR_ACCESS -> "$message: permission denied. Install the Magivant udev rule, then reconnect the DAC."
-            else -> "$message: ${LibUsb.errorName(result)}"
-        }
-    )
+    private fun usbError(message: String, result: Int): IOException = when (result) {
+        LibUsb.ERROR_ACCESS -> UsbAccessDeniedException(
+            "$message: permission denied. Click Enable USB access to install the Linux udev rule."
+        )
+        else -> IOException("$message: ${LibUsb.errorName(result)}")
+    }
 
     override fun close() {
         if (!initialized.get()) return

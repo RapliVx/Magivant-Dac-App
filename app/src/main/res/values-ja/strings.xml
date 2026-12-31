@@ -29,9 +29,18 @@
     <string name="info_startup_preset">起動時プリセット</string>
     <string name="startup_keep_hardware">現在の状態を維持</string>
     <string name="linux_usb_access_title">Linux USBアクセス</string>
-    <string name="linux_usb_access_short_desc">70-magivant-dac.rules（linux/install-udev-rule.sh経由）が必要です。インストール後にDACを再接続してください。</string>
+    <string name="linux_usb_access_short_desc">DACを接続する前にここからLinux USB権限ルールを設定できます。</string>
+    <string name="linux_usb_access_installed_desc">Linux USB権限ルールは有効で、DACをすぐに使用できます。</string>
+    <string name="action_reinstall_short">再インストール</string>
     <string name="linux_usb_rule_title">udev権限ルール</string>
-    <string name="linux_usb_access_full_desc">linux/install-udev-rule.shでlinux/70-magivant-dac.rulesをインストールし、DACを再接続してください。音声再生はALSA、PipeWire、PulseAudioが管理します。</string>
+    <string name="linux_usb_access_full_desc">「USBアクセスを有効化」をクリックすると、PolicyKit経由で/etc/udev/rules.d/70-magivant-dac.rulesをインストールし、ケーブルを抜き差しせずに権限を即時適用します。音声再生はALSA、PipeWire、PulseAudioが管理します。</string>
+    <string name="action_enable_usb_access">USBアクセスを有効化</string>
+    <string name="action_reinstall_usb_access">USBルールを再インストール</string>
+    <string name="usb_access_installed_badge">インストール済み</string>
+    <string name="usb_access_not_installed_badge">設定が必要</string>
+    <string name="usb_access_installing">有効化中…</string>
+    <string name="usb_access_polkit_missing">PolicyKit認証エージェント（pkexec）が見つかりません。sudoで/etc/udev/rules.d/70-magivant-dac.rulesをインストールしてください。</string>
+    <string name="usb_access_install_failed">USBルールのインストールに失敗しました: %1$s</string>
 
     <!-- Volume, balance & hardware processing -->
     <string name="section_volume_balance">音量とチャンネルバランス</string>

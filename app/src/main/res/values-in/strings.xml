@@ -29,9 +29,18 @@
     <string name="info_startup_preset">Preset awal</string>
     <string name="startup_keep_hardware">Pertahankan status hardware</string>
     <string name="linux_usb_access_title">Akses USB Linux</string>
-    <string name="linux_usb_access_short_desc">Memerlukan 70-magivant-dac.rules (melalui linux/install-udev-rule.sh). Sambungkan ulang DAC setelah memasang.</string>
+    <string name="linux_usb_access_short_desc">Pasang aturan izin USB Linux di sini sebelum menyambungkan DAC.</string>
+    <string name="linux_usb_access_installed_desc">Aturan izin USB Linux sudah aktif dan siap untuk DAC.</string>
+    <string name="action_reinstall_short">Pasang ulang</string>
     <string name="linux_usb_rule_title">Aturan izin udev</string>
-    <string name="linux_usb_access_full_desc">Pasang linux/70-magivant-dac.rules melalui linux/install-udev-rule.sh, lalu sambungkan ulang DAC. Pemutaran audio tetap dikelola oleh ALSA, PipeWire, atau PulseAudio.</string>
+    <string name="linux_usb_access_full_desc">Klik Aktifkan akses USB untuk memasang /etc/udev/rules.d/70-magivant-dac.rules melalui PolicyKit dan langsung menerapkan izin tanpa mencabut DAC. Pemutaran audio tetap dikelola oleh ALSA, PipeWire, atau PulseAudio.</string>
+    <string name="action_enable_usb_access">Aktifkan akses USB</string>
+    <string name="action_reinstall_usb_access">Pasang ulang aturan USB</string>
+    <string name="usb_access_installed_badge">Terpasang</string>
+    <string name="usb_access_not_installed_badge">Perlu diatur</string>
+    <string name="usb_access_installing">Mengaktifkan…</string>
+    <string name="usb_access_polkit_missing">Agen autentikasi PolicyKit (pkexec) tidak ditemukan. Pasang /etc/udev/rules.d/70-magivant-dac.rules dengan sudo.</string>
+    <string name="usb_access_install_failed">Gagal memasang aturan USB: %1$s</string>
 
     <!-- Volume, balance & hardware processing -->
     <string name="section_volume_balance">Volume &amp; Keseimbangan Kanal</string>

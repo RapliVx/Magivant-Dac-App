@@ -286,7 +286,6 @@ jobs:
           APP_IMAGE="desktopApp/build/compose/binaries/main/app/magivant-dac"
           mkdir -p "$ARTIFACT_DIR"
           tar -C "$(dirname "$APP_IMAGE")" -czf "$ARTIFACT_DIR/Magivant-DAC-Linux-$LINUX_ARCH-$VERSION.tar.gz" magivant-dac
-          tar -C linux -czf "$ARTIFACT_DIR/Magivant-DAC-Linux-$LINUX_ARCH-USB-access.tar.gz" README.md 70-magivant-dac.rules install-udev-rule.sh
 
           if [[ "$PACKAGE_LINUX" == "true" ]]; then
             mapfile -t DEB_PACKAGES < <(find desktopApp/build/compose/binaries/main -type f -name '*.deb')

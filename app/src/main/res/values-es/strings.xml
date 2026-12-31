@@ -29,9 +29,18 @@
     <string name="info_startup_preset">Preajuste inicial</string>
     <string name="startup_keep_hardware">Mantener estado del hardware</string>
     <string name="linux_usb_access_title">Acceso USB en Linux</string>
-    <string name="linux_usb_access_short_desc">Requiere 70-magivant-dac.rules (mediante linux/install-udev-rule.sh). Reconecta el DAC tras instalarla.</string>
+    <string name="linux_usb_access_short_desc">Instala aquí la regla de permisos USB de Linux antes de conectar tu DAC.</string>
+    <string name="linux_usb_access_installed_desc">La regla de permisos USB de Linux está activa y lista para tu DAC.</string>
+    <string name="action_reinstall_short">Reinstalar</string>
     <string name="linux_usb_rule_title">Regla de permisos udev</string>
-    <string name="linux_usb_access_full_desc">Instala linux/70-magivant-dac.rules mediante linux/install-udev-rule.sh y reconecta el DAC. La reproducción de audio sigue gestionada por ALSA, PipeWire o PulseAudio.</string>
+    <string name="linux_usb_access_full_desc">Haz clic en Habilitar acceso USB para instalar /etc/udev/rules.d/70-magivant-dac.rules mediante PolicyKit y aplicar los permisos al instante sin desconectar el DAC. La reproducción de audio sigue gestionada por ALSA, PipeWire o PulseAudio.</string>
+    <string name="action_enable_usb_access">Habilitar acceso USB</string>
+    <string name="action_reinstall_usb_access">Reinstalar regla USB</string>
+    <string name="usb_access_installed_badge">Instalada</string>
+    <string name="usb_access_not_installed_badge">Requiere configuración</string>
+    <string name="usb_access_installing">Habilitando…</string>
+    <string name="usb_access_polkit_missing">No se encontró un agente de autenticación PolicyKit (pkexec). Instala /etc/udev/rules.d/70-magivant-dac.rules con sudo.</string>
+    <string name="usb_access_install_failed">No se pudo instalar la regla USB: %1$s</string>
 
     <!-- Volume, balance & hardware processing -->
     <string name="section_volume_balance">Volumen y balance de canales</string>

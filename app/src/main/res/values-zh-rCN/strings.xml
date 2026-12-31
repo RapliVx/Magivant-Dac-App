@@ -29,9 +29,18 @@
     <string name="info_startup_preset">启动预设</string>
     <string name="startup_keep_hardware">保持硬件状态</string>
     <string name="linux_usb_access_title">Linux USB 访问</string>
-    <string name="linux_usb_access_short_desc">需要 70-magivant-dac.rules（通过 linux/install-udev-rule.sh 安装）。安装后请重新连接 DAC。</string>
+    <string name="linux_usb_access_short_desc">连接 DAC 前可在此直接安装 Linux USB 权限规则。</string>
+    <string name="linux_usb_access_installed_desc">Linux USB 权限规则已生效，可随时连接 DAC。</string>
+    <string name="action_reinstall_short">重新安装</string>
     <string name="linux_usb_rule_title">udev 权限规则</string>
-    <string name="linux_usb_access_full_desc">通过 linux/install-udev-rule.sh 安装 linux/70-magivant-dac.rules，然后重新连接 DAC。音频播放仍由 ALSA、PipeWire 或 PulseAudio 管理。</string>
+    <string name="linux_usb_access_full_desc">点击“启用 USB 访问”即可通过 PolicyKit 安装 /etc/udev/rules.d/70-magivant-dac.rules 并立即生效，无需重新插拔。音频播放仍由 ALSA、PipeWire 或 PulseAudio 管理。</string>
+    <string name="action_enable_usb_access">启用 USB 访问</string>
+    <string name="action_reinstall_usb_access">重新安装 USB 规则</string>
+    <string name="usb_access_installed_badge">已安装</string>
+    <string name="usb_access_not_installed_badge">需要设置</string>
+    <string name="usb_access_installing">正在启用…</string>
+    <string name="usb_access_polkit_missing">未找到 PolicyKit 认证代理（pkexec）。请使用 sudo 安装 /etc/udev/rules.d/70-magivant-dac.rules。</string>
+    <string name="usb_access_install_failed">安装 USB 规则失败：%1$s</string>
 
     <!-- Volume, balance & hardware processing -->
     <string name="section_volume_balance">音量与声道平衡</string>

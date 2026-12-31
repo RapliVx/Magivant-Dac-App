@@ -29,9 +29,18 @@
     <string name="info_startup_preset">Стартовый пресет</string>
     <string name="startup_keep_hardware">Сохранять состояние устройства</string>
     <string name="linux_usb_access_title">Доступ USB в Linux</string>
-    <string name="linux_usb_access_short_desc">Требуется 70-magivant-dac.rules (через linux/install-udev-rule.sh). Переподключите ЦАП после установки.</string>
+    <string name="linux_usb_access_short_desc">Установите правило доступа USB для Linux здесь перед подключением ЦАП.</string>
+    <string name="linux_usb_access_installed_desc">Правило доступа USB для Linux активно и готово к работе с ЦАП.</string>
+    <string name="action_reinstall_short">Переустановить</string>
     <string name="linux_usb_rule_title">Правило доступа udev</string>
-    <string name="linux_usb_access_full_desc">Установите linux/70-magivant-dac.rules через linux/install-udev-rule.sh и переподключите ЦАП. Воспроизведение звука управляется ALSA, PipeWire или PulseAudio.</string>
+    <string name="linux_usb_access_full_desc">Нажмите «Включить доступ к USB», чтобы установить /etc/udev/rules.d/70-magivant-dac.rules через PolicyKit и сразу применить права без переподключения ЦАП. Воспроизведение звука управляется ALSA, PipeWire или PulseAudio.</string>
+    <string name="action_enable_usb_access">Включить доступ к USB</string>
+    <string name="action_reinstall_usb_access">Переустановить правило USB</string>
+    <string name="usb_access_installed_badge">Установлено</string>
+    <string name="usb_access_not_installed_badge">Требуется настройка</string>
+    <string name="usb_access_installing">Включение…</string>
+    <string name="usb_access_polkit_missing">Агент аутентификации PolicyKit (pkexec) не найден. Установите /etc/udev/rules.d/70-magivant-dac.rules через sudo.</string>
+    <string name="usb_access_install_failed">Не удалось установить правило USB: %1$s</string>
 
     <!-- Volume, balance & hardware processing -->
     <string name="section_volume_balance">Громкость и баланс каналов</string>

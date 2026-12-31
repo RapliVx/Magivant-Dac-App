@@ -1,2 +1,4 @@
-SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="2fc6", ATTR{idProduct}=="f13a", TAG+="uaccess"
-SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="2fc6", ATTR{idProduct}=="f13b", TAG+="uaccess"
+# Leteciel Magivant CS43198 USB DAC (universal Linux udev rules)
+# Supports systemd-udev, elogind, eudev, ConsoleKit, seatd, and non-logind systems.
+ACTION!="remove", SUBSYSTEM=="usb", ATTR{idVendor}=="2fc6", ATTR{idProduct}=="f13a", MODE="0666", TAG+="uaccess", TAG+="udev-acl"
+ACTION!="remove", SUBSYSTEM=="usb", ATTR{idVendor}=="2fc6", ATTR{idProduct}=="f13b", MODE="0666", TAG+="uaccess", TAG+="udev-acl"
