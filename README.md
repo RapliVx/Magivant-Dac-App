@@ -84,8 +84,11 @@ Magivant-DAC replaces the stock Leteciel controller. It sends vendor-specific US
 | <img src="screenshots/linux/banner-cropper.jpg" alt="Magivant-DAC Linux banner cropper"/> | <img src="screenshots/linux/disconnected-usb-setup.png" alt="Magivant-DAC Linux disconnected and USB setup"/> |
 
 <div align="center">
-  <p><strong>About</strong></p>
-  <img src="screenshots/linux/about.jpg" width="440" alt="Magivant-DAC Linux about"/>
+
+| About |
+| :---: |
+| <img src="screenshots/linux/about.jpg" width="440" alt="Magivant-DAC Linux about"/> |
+
 </div>
 
 ---
