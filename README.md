@@ -59,13 +59,29 @@ Magivant-DAC replaces the stock Leteciel controller. It sends vendor-specific US
 
 ## Screenshots
 
+### Android
+
 <div align="center">
-  <img src="screenshoot/screenshoot1.jpg" width="180" alt="Magivant-DAC home controls"/>
-  <img src="screenshoot/screenshoot2.jpg" width="180" alt="Magivant-DAC filter and LED controls"/>
-  <img src="screenshoot/screenshoot3.jpg" width="180" alt="Magivant-DAC presets"/>
-  <img src="screenshoot/screenshoot4.jpg" width="180" alt="Magivant-DAC settings"/>
-  <img src="screenshoot/screenshoot5.jpg" width="180" alt="Magivant-DAC customization"/>
+  <img src="screenshots/android/android-1.jpg" width="168" alt="Magivant-DAC Android home controls"/>
+  <img src="screenshots/android/android-2.jpg" width="168" alt="Magivant-DAC Android filter and LED controls"/>
+  <img src="screenshots/android/android-3.jpg" width="168" alt="Magivant-DAC Android presets"/>
+  <img src="screenshots/android/android-4.jpg" width="168" alt="Magivant-DAC Android settings"/>
+  <img src="screenshots/android/android-5.jpg" width="168" alt="Magivant-DAC Android customization"/>
 </div>
+
+### Linux Desktop
+
+| DAC controls | Presets |
+| :---: | :---: |
+| <img src="screenshots/linux/dac-controls.jpg" alt="Magivant-DAC Linux DAC controls"/> | <img src="screenshots/linux/presets.png" alt="Magivant-DAC Linux presets"/> |
+
+| Settings and theme | Shortcuts and Linux USB access |
+| :---: | :---: |
+| <img src="screenshots/linux/settings-theme.jpg" alt="Magivant-DAC Linux settings and theme"/> | <img src="screenshots/linux/settings-usb.jpg" alt="Magivant-DAC Linux shortcuts and USB access"/> |
+
+| Banner cropper | About |
+| :---: | :---: |
+| <img src="screenshots/linux/banner-cropper.jpg" alt="Magivant-DAC Linux banner cropper"/> | <img src="screenshots/linux/about.jpg" alt="Magivant-DAC Linux about"/> |
 
 ---
 
