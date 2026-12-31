@@ -5,7 +5,7 @@ script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd -- "$script_dir/.." && pwd)"
 
 app_image="${1:-$repo_root/desktopApp/build/compose/binaries/main/app/magivant-dac}"
-version="${2:-4.0.0}"
+version="${2:-4.1.0}"
 arch="${3:-$(uname -m)}"
 output_dir="${4:-$script_dir}"
 appimagetool_bin="${5:-appimagetool}"

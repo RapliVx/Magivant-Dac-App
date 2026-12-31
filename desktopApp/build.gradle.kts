@@ -47,8 +47,8 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Rpm)
             packageName = "magivant-dac"
-            packageVersion = "4.0.0"
-            description = "Magivant DAC 4.0-Desktop-Expressive"
+            packageVersion = "4.1.0"
+            description = "Magivant DAC 4.1-Desktop-Expressive"
             linux {
                 appCategory = "AudioVideo"
                 menuGroup = "AudioVideo;Audio;"

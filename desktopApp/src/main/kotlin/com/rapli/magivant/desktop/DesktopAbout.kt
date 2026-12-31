@@ -66,7 +66,7 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.util.concurrent.TimeUnit
 
-private const val DESKTOP_VERSION_BADGE = "4.0-Desktop-Expressive"
+private const val DESKTOP_VERSION_BADGE = "4.1-Desktop-Expressive"
 
 @Volatile
 private var cachedAvatarUrl: String? = null
