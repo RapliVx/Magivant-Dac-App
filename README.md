@@ -64,32 +64,22 @@ Magivant-DAC replaces the stock Leteciel controller. It sends vendor-specific US
 
 <div align="center">
   <img src="screenshots/android/android-1.jpg" width="168" alt="Magivant-DAC Android home controls"/>
-  <img src="screenshots/android/android-2.jpg" width="168" alt="Magivant-DAC Android filter and LED controls"/>
-  <img src="screenshots/android/android-3.jpg" width="168" alt="Magivant-DAC Android presets"/>
-  <img src="screenshots/android/android-4.jpg" width="168" alt="Magivant-DAC Android settings"/>
-  <img src="screenshots/android/android-5.jpg" width="168" alt="Magivant-DAC Android customization"/>
+  <img src="screenshots/android/android-2.png" width="168" alt="Magivant-DAC Android hardware settings"/>
+  <img src="screenshots/android/android-3.png" width="168" alt="Magivant-DAC Android presets"/>
+  <img src="screenshots/android/android-4.png" width="168" alt="Magivant-DAC Android settings and theme"/>
+  <img src="screenshots/android/android-5.png" width="168" alt="Magivant-DAC Android about"/>
 </div>
 
-### Linux Desktop
-
-| DAC controls | Presets |
-| :---: | :---: |
-| <img src="screenshots/linux/dac-controls.jpg" alt="Magivant-DAC Linux DAC controls"/> | <img src="screenshots/linux/presets.png" alt="Magivant-DAC Linux presets"/> |
-
-| Settings and theme | Shortcuts and Linux USB access |
-| :---: | :---: |
-| <img src="screenshots/linux/settings-theme.jpg" alt="Magivant-DAC Linux settings and theme"/> | <img src="screenshots/linux/settings-usb.jpg" alt="Magivant-DAC Linux shortcuts and USB access"/> |
-
-| Banner cropper | Disconnected and USB setup |
-| :---: | :---: |
-| <img src="screenshots/linux/banner-cropper.jpg" alt="Magivant-DAC Linux banner cropper"/> | <img src="screenshots/linux/disconnected-usb-setup.png" alt="Magivant-DAC Linux disconnected and USB setup"/> |
+### Desktop
 
 <div align="center">
-
-| About |
-| :---: |
-| <img src="screenshots/linux/about.jpg" width="440" alt="Magivant-DAC Linux about"/> |
-
+  <img src="screenshots/desktop/dac-controls.jpg" width="48%" alt="Magivant-DAC Desktop DAC controls"/>
+  <img src="screenshots/desktop/presets.png" width="48%" alt="Magivant-DAC Desktop presets"/>
+  <img src="screenshots/desktop/settings-theme.jpg" width="48%" alt="Magivant-DAC Desktop settings and theme"/>
+  <img src="screenshots/desktop/settings-usb.jpg" width="48%" alt="Magivant-DAC Desktop shortcuts and USB access"/>
+  <img src="screenshots/desktop/banner-cropper.jpg" width="48%" alt="Magivant-DAC Desktop banner cropper"/>
+  <img src="screenshots/desktop/disconnected-usb-setup.png" width="48%" alt="Magivant-DAC Desktop disconnected and USB setup"/>
+  <img src="screenshots/desktop/about.jpg" width="48%" alt="Magivant-DAC Desktop about"/>
 </div>
 
 ---
