@@ -188,7 +188,7 @@
     <string name="about_title">Über</string>
     <string name="about_subtitle">App-Version, Entwicklerprofil, Links und DAC-Hardwareinfos.</string>
     <string name="about_android_desc">Hardware-Steuerungs-App für den Leteciel Magivant CS43198 USB-DAC.</string>
-    <string name="about_desktop_desc">Desktop-Steuerungsfeld für den Leteciel Magivant CS43198 USB-DAC unter Linux.</string>
+    <string name="about_desktop_desc">Desktop-Steuerungsfeld für den Leteciel Magivant CS43198 USB-DAC.</string>
     <string name="about_developer_section">Entwickler</string>
     <string name="about_open_github">GitHub öffnen</string>
     <string name="about_project_section">Projekt</string>
@@ -263,4 +263,16 @@
     <string name="dropdown_no_options">Keine Optionen verfügbar</string>
     <string name="state_expanded">Geöffnet</string>
     <string name="state_collapsed">Geschlossen</string>
+    <string name="windows_usb_driver_title">Windows-USB-Treiber</string>
+    <string name="windows_usb_driver_subtitle">Offizieller Leteciel WHQL-Treiber (CTUAC2)</string>
+    <string name="windows_usb_driver_short_desc">Offiziellen WHQL-Treiber herunterladen und installieren (SHA-256 geprüft).</string>
+    <string name="windows_usb_driver_installed_desc">Der offizielle Leteciel WHQL-USB-Audiotreiber (CTUAC2) ist installiert und bereit.</string>
+    <string name="windows_usb_driver_full_desc">Unter Windows kommuniziert Magivant DAC über den offiziellen Microsoft WHQL-signierten Leteciel USB Audio 2.0-Treiber (CTUAC2). Die Installation lädt ihn von leteciel.com, prüft SHA-256 und startet das stille UAC-Setup. Native HID-Medientasten bleiben aktiv.</string>
+    <string name="action_install_usb_driver">USB-Treiber installieren</string>
+    <string name="action_reinstall_usb_driver">USB-Treiber neu installieren</string>
+    <string name="action_open_driver_download_page">Download-Seite</string>
+    <string name="windows_usb_driver_installing">Wird installiert...</string>
+    <string name="windows_usb_driver_checksum_error">SHA-256-Prüfung des Treibers fehlgeschlagen. Installation aus Sicherheitsgründen abgebrochen.</string>
+    <string name="windows_usb_driver_download_failed">Offizieller Treiber konnte nicht heruntergeladen werden: %1$s</string>
+    <string name="windows_usb_driver_install_failed">Windows-USB-Treiber konnte nicht installiert werden: %1$s</string>
 </resources>

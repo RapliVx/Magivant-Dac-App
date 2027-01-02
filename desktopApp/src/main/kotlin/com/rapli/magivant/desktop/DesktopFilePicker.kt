@@ -205,19 +205,21 @@ object DesktopFilePicker {
         if (!isDialogOpen.compareAndSet(false, true)) return null
         return try {
             withContext(Dispatchers.IO) {
-                val startPath = buildStartPath(startDirectory, suggestedName)
-                val backends = preferredLinuxBackends(System.getenv("XDG_CURRENT_DESKTOP"))
-                for (backend in backends) {
-                    val args = when (backend) {
-                        LinuxDialogBackend.KDIALOG -> buildKdialogArgs(title, save, startPath, filters)
-                        LinuxDialogBackend.ZENITY -> buildZenityArgs(title, save, startPath, filters)
-                        LinuxDialogBackend.YAD -> buildYadArgs(title, save, startPath, filters)
-                        LinuxDialogBackend.QARMA -> buildQarmaArgs(title, save, startPath, filters)
-                    }
-                    when (val result = runNativeDialog(args)) {
-                        is NativePickResult.Selected -> return@withContext result.file
-                        NativePickResult.Cancelled -> return@withContext null
-                        NativePickResult.Unavailable -> continue
+                if (DesktopPlatform.isLinux) {
+                    val startPath = buildStartPath(startDirectory, suggestedName)
+                    val backends = preferredLinuxBackends(System.getenv("XDG_CURRENT_DESKTOP"))
+                    for (backend in backends) {
+                        val args = when (backend) {
+                            LinuxDialogBackend.KDIALOG -> buildKdialogArgs(title, save, startPath, filters)
+                            LinuxDialogBackend.ZENITY -> buildZenityArgs(title, save, startPath, filters)
+                            LinuxDialogBackend.YAD -> buildYadArgs(title, save, startPath, filters)
+                            LinuxDialogBackend.QARMA -> buildQarmaArgs(title, save, startPath, filters)
+                        }
+                        when (val result = runNativeDialog(args)) {
+                            is NativePickResult.Selected -> return@withContext result.file
+                            NativePickResult.Cancelled -> return@withContext null
+                            NativePickResult.Unavailable -> continue
+                        }
                     }
                 }
                 runCatching {

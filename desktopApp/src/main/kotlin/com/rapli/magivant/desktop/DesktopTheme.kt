@@ -138,7 +138,7 @@ fun MagivantDesktopTheme(
     themeSettings: DesktopThemeSettings,
     content: @Composable () -> Unit
 ) {
-    val systemAppearance = rememberLinuxSystemAppearance()
+    val systemAppearance = rememberDesktopSystemAppearance()
     val effectiveSystemDark = systemAppearance.prefersDark ?: isSystemInDarkTheme()
     val isDark = themeSettings.colorMode.getDarkThemeValue(effectiveSystemDark)
     val isAmoled = themeSettings.colorMode == ColorMode.DARKAMOLED
@@ -159,7 +159,7 @@ fun MagivantDesktopTheme(
         animationSpec = { DesktopMotion.slowEffectsSpec() }
     )
 
-    val systemLocales = remember { resolveLinuxDisplayLocales() }
+    val systemLocales = remember { resolveDesktopDisplayLocales() }
     val strings = remember(themeSettings.language, systemLocales) {
         DesktopStringLoader.load(themeSettings.language, systemLocales)
     }

@@ -101,8 +101,26 @@ private suspend fun loadGitHubAvatar(url: String): ImageBitmap? = withContext(Di
     bitmap
 }
 
-private fun openExternalUrl(url: String, scope: kotlinx.coroutines.CoroutineScope) {
+internal fun openExternalUrl(url: String, scope: kotlinx.coroutines.CoroutineScope) {
     scope.launch(Dispatchers.IO) {
+        if (DesktopPlatform.isWindows) {
+            val openedDesktop = runCatching {
+                if (Desktop.isDesktopSupported()) {
+                    Desktop.getDesktop().browse(URI(url))
+                    true
+                } else {
+                    false
+                }
+            }.getOrDefault(false)
+            if (!openedDesktop) {
+                runCatching {
+                    ProcessBuilder("rundll32", "url.dll,FileProtocolHandler", url)
+                        .redirectErrorStream(true)
+                        .start()
+                }
+            }
+            return@launch
+        }
         val candidates = buildList {
             add(listOf("xdg-open", url))
             add(listOf("gio", "open", url))

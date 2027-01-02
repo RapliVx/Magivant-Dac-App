@@ -188,7 +188,7 @@
     <string name="about_title">关于</string>
     <string name="about_subtitle">应用版本、开发者资料、链接与 DAC 硬件信息。</string>
     <string name="about_android_desc">适用于 Leteciel Magivant CS43198 USB DAC 的硬件控制伴侣应用。</string>
-    <string name="about_desktop_desc">适用于 Linux 的 Leteciel Magivant CS43198 USB DAC 桌面控制面板。</string>
+    <string name="about_desktop_desc">适用于 Leteciel Magivant CS43198 USB DAC 的桌面控制面板。</string>
     <string name="about_developer_section">开发者</string>
     <string name="about_open_github">打开 GitHub</string>
     <string name="about_project_section">项目</string>
@@ -263,4 +263,16 @@
     <string name="dropdown_no_options">无可用选项</string>
     <string name="state_expanded">已展开</string>
     <string name="state_collapsed">已折叠</string>
+    <string name="windows_usb_driver_title">Windows USB 驱动</string>
+    <string name="windows_usb_driver_subtitle">官方 Leteciel WHQL 驱动 (CTUAC2)</string>
+    <string name="windows_usb_driver_short_desc">下载并安装官方 WHQL 驱动（SHA-256 校验）以启用 DAC 控制。</string>
+    <string name="windows_usb_driver_installed_desc">官方 Leteciel WHQL USB Audio 驱动 (CTUAC2) 已安装并就绪。</string>
+    <string name="windows_usb_driver_full_desc">在 Windows 上，Magivant DAC 通过 Microsoft WHQL 签名的官方 Leteciel USB Audio 2.0 驱动 (CTUAC2) 通信。点击安装会从 leteciel.com 下载、校验 SHA-256 并通过 UAC 静默安装。</string>
+    <string name="action_install_usb_driver">安装 USB 驱动</string>
+    <string name="action_reinstall_usb_driver">重新安装 USB 驱动</string>
+    <string name="action_open_driver_download_page">下载页面</string>
+    <string name="windows_usb_driver_installing">正在安装...</string>
+    <string name="windows_usb_driver_checksum_error">驱动 SHA-256 校验失败，已出于安全原因取消安装。</string>
+    <string name="windows_usb_driver_download_failed">无法下载官方驱动：%1$s</string>
+    <string name="windows_usb_driver_install_failed">Windows USB 驱动安装失败：%1$s</string>
 </resources>

@@ -188,7 +188,7 @@
     <string name="about_title">Sobre</string>
     <string name="about_subtitle">Versão do app, perfil do desenvolvedor, links e informações do DAC.</string>
     <string name="about_android_desc">Aplicativo de controle de hardware para o Leteciel Magivant CS43198 USB DAC.</string>
-    <string name="about_desktop_desc">Painel de controle desktop para o Leteciel Magivant CS43198 USB DAC no Linux.</string>
+    <string name="about_desktop_desc">Painel de controle desktop para o Leteciel Magivant CS43198 USB DAC.</string>
     <string name="about_developer_section">Desenvolvedor</string>
     <string name="about_open_github">Abrir GitHub</string>
     <string name="about_project_section">Projeto</string>
@@ -263,4 +263,16 @@
     <string name="dropdown_no_options">Nenhuma opção disponível</string>
     <string name="state_expanded">Expandido</string>
     <string name="state_collapsed">Recolhido</string>
+    <string name="windows_usb_driver_title">Driver USB do Windows</string>
+    <string name="windows_usb_driver_subtitle">Driver oficial Leteciel WHQL (CTUAC2)</string>
+    <string name="windows_usb_driver_short_desc">Baixe e instale o driver oficial WHQL (verificado por SHA-256) para ativar o controle.</string>
+    <string name="windows_usb_driver_installed_desc">O driver oficial Leteciel WHQL USB Audio (CTUAC2) está instalado e pronto.</string>
+    <string name="windows_usb_driver_full_desc">No Windows, o Magivant DAC usa o driver oficial Leteciel USB Audio 2.0 assinado pela Microsoft WHQL (CTUAC2). Instalar baixa de leteciel.com, verifica o SHA-256 e executa a instalação silenciosa via UAC.</string>
+    <string name="action_install_usb_driver">Instalar driver USB</string>
+    <string name="action_reinstall_usb_driver">Reinstalar driver USB</string>
+    <string name="action_open_driver_download_page">Página de download</string>
+    <string name="windows_usb_driver_installing">Instalando...</string>
+    <string name="windows_usb_driver_checksum_error">A verificação SHA-256 do driver falhou. Instalação cancelada por segurança.</string>
+    <string name="windows_usb_driver_download_failed">Não foi possível baixar o driver oficial: %1$s</string>
+    <string name="windows_usb_driver_install_failed">Falha ao instalar o driver USB do Windows: %1$s</string>
 </resources>

@@ -183,11 +183,7 @@ class DesktopBannerStorage(
         private const val FILE_PREFIX = "custom_banner_"
         val supportedExtensions = setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff", "ico")
 
-        private fun defaultBannerDirectory(): File {
-            val dataHome = System.getenv("XDG_DATA_HOME")?.takeIf(String::isNotBlank)
-                ?: File(System.getProperty("user.home"), ".local/share").absolutePath
-            return File(dataHome, "magivant-dac/banner")
-        }
+        private fun defaultBannerDirectory(): File = File(DesktopPlatform.appDataDirectory(), "banner")
     }
 }
 

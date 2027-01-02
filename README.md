@@ -4,7 +4,7 @@
 
 <h1>Magivant-DAC</h1>
 
-Hardware control app for the Leteciel Magivant CS43198 USB DAC on Android and Linux Desktop, built with Material Design 3 Expressive (MD3E).
+Hardware control app for the Leteciel Magivant CS43198 USB DAC on Android, Linux, and Windows Desktop, built with Material Design 3 Expressive (MD3E).
 
 [![Latest Release](https://img.shields.io/github/v/release/RapliVx/Magivant-Dac-App?label=release&color=6750A4)](https://github.com/RapliVx/Magivant-Dac-App/releases/latest)
 [![CI](https://github.com/RapliVx/Magivant-Dac-App/actions/workflows/build.yml/badge.svg)](https://github.com/RapliVx/Magivant-Dac-App/actions/workflows/build.yml)
@@ -12,6 +12,7 @@ Hardware control app for the Leteciel Magivant CS43198 USB DAC on Android and Li
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Android](https://img.shields.io/badge/Android-10%20to%2017%20(API%2029%20to%2037)-3DDC84.svg?logo=android&logoColor=white)](#android)
 [![Linux](https://img.shields.io/badge/Linux-x86__64%20%7C%20aarch64-FCC624.svg?logo=linux&logoColor=black)](#linux-desktop)
+[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011%20x86__64-0078D4.svg?logo=windows&logoColor=white)](#windows-desktop)
 
 [Features](#features) · [Screenshots](#screenshots) · [Installation](#installation) · [How It Works](#how-it-works) · [Preset Spec](#json-preset-specification) · [Build from Source](#build-from-source) · [Contributing](CONTRIBUTING.md) · [License](#license)
 
@@ -28,7 +29,7 @@ Magivant-DAC replaces the stock Leteciel controller. It sends vendor-specific US
 | DAC chip | Cirrus Logic CS43198 |
 | USB audio bridge | Comtrue USB Audio Bridge |
 | Supported USB IDs | `2FC6:F13A`, `2FC6:F13B` |
-| Platforms | Android 10 to 17 (API 29 to 37), Linux (`x86_64` and `aarch64`) |
+| Platforms | Android 10 to 17 (API 29 to 37), Linux (`x86_64` and `aarch64`), Windows 10/11 (`x86_64`) |
 
 ---
 
@@ -163,6 +164,15 @@ bash linux/install-udev-rule.sh
 ```
 
 For bit-perfect sample rate configuration on PipeWire/WirePlumber, PulseAudio, or direct ALSA, read [linux/README.md](linux/README.md).
+
+### Windows Desktop
+
+Requires Windows 10 or Windows 11 (`x86_64`). Both release packages bundle the JVM runtime.
+
+- **Setup installer (`.exe`)**: Download `Magivant-DAC-Setup-<version>-x86_64.exe` from the [latest release](https://github.com/RapliVx/Magivant-Dac-App/releases/latest) and run it. If the official Leteciel WHQL USB Audio driver (`CTUAC2`) is not yet installed, the installer offers to download it from `leteciel.com`, verify its SHA-256 digest, and install it silently.
+- **Portable archive (`.zip`)**: Extract `Magivant-DAC-Windows-x86_64-<version>.zip` and run `magivant-dac.exe`. You can install the official WHQL driver later from the home screen or **Settings > Windows USB driver**.
+
+See [windows/README.md](windows/README.md) for driver verification details and native Windows build steps.
 
 ---
 

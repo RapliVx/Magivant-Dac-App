@@ -15,15 +15,20 @@ dependencies {
     implementation(libs.material.kolor)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.swing)
+    implementation(libs.jna)
+    implementation(libs.jna.platform)
     implementation(libs.usb4java) {
         exclude(group = "org.usb4java", module = "libusb4java")
     }
-    val linuxNativeClassifier = when (System.getProperty("os.arch").lowercase()) {
-        "amd64", "x86_64" -> "linux-x86-64"
-        "aarch64", "arm64" -> "linux-aarch64"
-        else -> error("Linux desktop builds support x86_64 and AArch64, found ${System.getProperty("os.arch")}")
+    val currentOs = System.getProperty("os.name").lowercase()
+    if ("linux" in currentOs) {
+        val linuxNativeClassifier = when (System.getProperty("os.arch").lowercase()) {
+            "amd64", "x86_64" -> "linux-x86-64"
+            "aarch64", "arm64" -> "linux-aarch64"
+            else -> error("Linux desktop builds support x86_64 and AArch64, found ${System.getProperty("os.arch")}")
+        }
+        runtimeOnly("org.usb4java:libusb4java:${libs.versions.usb4java.get()}:$linuxNativeClassifier")
     }
-    runtimeOnly("org.usb4java:libusb4java:${libs.versions.usb4java.get()}:$linuxNativeClassifier")
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
@@ -42,19 +47,30 @@ tasks.named<Copy>("processResources") {
 compose.desktop {
     application {
         mainClass = "com.rapli.magivant.desktop.MainKt"
-        jvmArgs += listOf("--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED")
+        val isLinuxHost = System.getProperty("os.name").lowercase().contains("linux")
+        if (isLinuxHost) {
+            jvmArgs += listOf("--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED")
+        }
 
         nativeDistributions {
-            targetFormats(TargetFormat.Deb, TargetFormat.Rpm)
+            if (isLinuxHost) {
+                targetFormats(TargetFormat.Deb, TargetFormat.Rpm)
+            }
             packageName = "magivant-dac"
             packageVersion = "4.1.0"
             description = "Magivant DAC 4.1-Desktop-Expressive"
+            vendor = "RapliVx"
             linux {
                 appCategory = "AudioVideo"
                 menuGroup = "AudioVideo;Audio;"
                 shortcut = true
                 debMaintainer = "RapliVx <https://github.com/RapliVx/Magivant-Dac-App>"
                 iconFile.set(project.file("src/main/resources/magivant-dac.png"))
+            }
+            windows {
+                shortcut = true
+                menuGroup = "Magivant DAC"
+                iconFile.set(project.file("src/main/resources/magivant-dac.ico"))
             }
         }
     }

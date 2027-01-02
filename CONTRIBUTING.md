@@ -19,8 +19,9 @@ Read this guide before opening an issue or pull request for Magivant-DAC on Andr
 | :--- | :--- |
 | `shared/` | Shared Kotlin module with DAC protocol constants, CS43198 math, preset codec/storage, and localization loader. |
 | `app/` | Android app using Jetpack Compose MD3E, `UsbManager`, Auto DND, and XML string resources. |
-| `desktopApp/` | Linux Compose Desktop app using `libusb` (`usb4java`), in-app `pkexec` udev rule setup, and DE/WM dynamic theming. |
+| `desktopApp/` | Compose Desktop app for Linux (`libusb`/`usb4java`, `pkexec` udev setup) and Windows (JNA `IOCTL_KS_PROPERTY`, official WHQL driver installer). |
 | `linux/` | Universal udev rule (`70-magivant-dac.rules`), Arch `PKGBUILD`, packaging scripts, and the audio stack guide in [linux/README.md](linux/README.md). |
+| `windows/` | Inno Setup 6 installer script (`installer/magivant-dac.iss`), wizard assets, and driver notes in [windows/README.md](windows/README.md). |
 | `.github/workflows/` | CI, multi-arch Linux packaging, and release workflows. |
 
 ---
@@ -59,6 +60,7 @@ All UI strings live once in standard Android XML files. Gradle's `processResourc
 ## Hardware and packaging invariants
 
 - Keep `linux/70-magivant-dac.rules` and `LinuxUdevRuleManager.RULE_CONTENT` identical (`LinuxUdevRuleManagerTest` checks this). Keep universal permissions (`MODE="0666"`, `TAG+="uaccess"`, `TAG+="udev-acl"`) and validate edits with `udevadm verify`.
+- Never commit proprietary Comtrue or Leteciel binaries (`ctuac2.sys`, `ctasio64.dll`, `LETECIEL_USB_Audio_Driver_WHQL_Setup.exe`). Keep the verified SHA-256 hash in `WindowsDriverManager.EXPECTED_SHA256` and `windows/installer/magivant-dac.iss` identical.
 - Preserve JSON preset schema v1 readability, the 64 KiB import cap, and atomic file writes.
 - Keep `LocalContext` pointing to the real Android `Activity` context so `LocalActivityResultRegistryOwner` stays intact when switching languages.
 - Never commit keystores, signing passwords, or tokens.

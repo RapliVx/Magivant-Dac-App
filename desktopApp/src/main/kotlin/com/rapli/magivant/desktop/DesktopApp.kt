@@ -170,33 +170,62 @@ fun DesktopApp(
     val usbAccessDenied by controller.usbAccessDenied.collectAsState()
     val strings = LocalDesktopStrings.current
     val coroutineScope = rememberCoroutineScope()
+    val isWindows = DesktopPlatform.isWindows
     var usbRuleInstalled by remember { mutableStateOf(false) }
     var isInstallingUsbRule by remember { mutableStateOf(false) }
     LaunchedEffect(page) {
-        usbRuleInstalled = withContext(Dispatchers.IO) { LinuxUdevRuleManager.isRuleInstalled() }
+        usbRuleInstalled = withContext(Dispatchers.IO) {
+            if (isWindows) WindowsDriverManager.isDriverInstalled() else LinuxUdevRuleManager.isRuleInstalled()
+        }
     }
     val onInstallUsbRule: () -> Unit = {
         if (!isInstallingUsbRule) {
             coroutineScope.launch {
                 isInstallingUsbRule = true
-                val result = try {
-                    LinuxUdevRuleManager.installRule()
-                } finally {
-                    isInstallingUsbRule = false
-                }
-                when (result) {
-                    UdevInstallResult.Installed -> {
-                        usbRuleInstalled = true
-                        controller.clearError()
-                        delay(150)
-                        controller.connect()
+                if (isWindows) {
+                    val result = try {
+                        WindowsDriverManager.downloadAndInstallDriver()
+                    } finally {
+                        isInstallingUsbRule = false
                     }
-                    UdevInstallResult.Cancelled -> Unit
-                    UdevInstallResult.PolkitUnavailable -> {
-                        controller.reportError(strings.get("usb_access_polkit_missing"))
+                    when (result) {
+                        WindowsDriverInstallResult.Installed -> {
+                            usbRuleInstalled = true
+                            controller.clearError()
+                            delay(250)
+                            controller.connect()
+                        }
+                        WindowsDriverInstallResult.Cancelled -> Unit
+                        is WindowsDriverInstallResult.ChecksumMismatch -> {
+                            controller.reportError(strings.get("windows_usb_driver_checksum_error"))
+                        }
+                        is WindowsDriverInstallResult.DownloadFailed -> {
+                            controller.reportError(strings.format("windows_usb_driver_download_failed", result.message))
+                        }
+                        is WindowsDriverInstallResult.Failed -> {
+                            controller.reportError(strings.format("windows_usb_driver_install_failed", result.message))
+                        }
                     }
-                    is UdevInstallResult.Failed -> {
-                        controller.reportError(strings.format("usb_access_install_failed", result.message))
+                } else {
+                    val result = try {
+                        LinuxUdevRuleManager.installRule()
+                    } finally {
+                        isInstallingUsbRule = false
+                    }
+                    when (result) {
+                        UdevInstallResult.Installed -> {
+                            usbRuleInstalled = true
+                            controller.clearError()
+                            delay(150)
+                            controller.connect()
+                        }
+                        UdevInstallResult.Cancelled -> Unit
+                        UdevInstallResult.PolkitUnavailable -> {
+                            controller.reportError(strings.get("usb_access_polkit_missing"))
+                        }
+                        is UdevInstallResult.Failed -> {
+                            controller.reportError(strings.format("usb_access_install_failed", result.message))
+                        }
                     }
                 }
             }
@@ -904,7 +933,9 @@ private fun DisconnectedPaneContent(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = strings.get("linux_usb_access_title"),
+                                    text = strings.get(
+                                        if (DesktopPlatform.isWindows) "windows_usb_driver_title" else "linux_usb_access_title"
+                                    ),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = cs.onSurface
@@ -913,7 +944,12 @@ private fun DisconnectedPaneContent(
                             }
                             Text(
                                 text = strings.get(
-                                    if (usbRuleInstalled) "linux_usb_access_installed_desc" else "linux_usb_access_short_desc"
+                                    when {
+                                        DesktopPlatform.isWindows && usbRuleInstalled -> "windows_usb_driver_installed_desc"
+                                        DesktopPlatform.isWindows -> "windows_usb_driver_short_desc"
+                                        usbRuleInstalled -> "linux_usb_access_installed_desc"
+                                        else -> "linux_usb_access_short_desc"
+                                    }
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = cs.onSurfaceVariant
@@ -932,9 +968,17 @@ private fun DisconnectedPaneContent(
                                         strokeWidth = 2.dp
                                     )
                                     Spacer(Modifier.width(6.dp))
-                                    Text(strings.get("usb_access_installing"))
+                                    Text(
+                                        strings.get(
+                                            if (DesktopPlatform.isWindows) "windows_usb_driver_installing" else "usb_access_installing"
+                                        )
+                                    )
                                 } else {
-                                    Text(strings.get("action_enable_usb_access"))
+                                    Text(
+                                        strings.get(
+                                            if (DesktopPlatform.isWindows) "action_install_usb_driver" else "action_enable_usb_access"
+                                        )
+                                    )
                                 }
                             }
                         } else {
@@ -949,7 +993,11 @@ private fun DisconnectedPaneContent(
                                         strokeWidth = 2.dp
                                     )
                                     Spacer(Modifier.width(6.dp))
-                                    Text(strings.get("usb_access_installing"))
+                                    Text(
+                                        strings.get(
+                                            if (DesktopPlatform.isWindows) "windows_usb_driver_installing" else "usb_access_installing"
+                                        )
+                                    )
                                 } else {
                                     Text(strings.get("action_reinstall_short"))
                                 }
@@ -2077,9 +2125,14 @@ private fun LinuxUsbAccessList(
 ) {
     val cs = MaterialTheme.colorScheme
     val strings = LocalDesktopStrings.current
+    val scope = rememberCoroutineScope()
+    val isWindows = DesktopPlatform.isWindows
+    val installingText = strings.get(
+        if (isWindows) "windows_usb_driver_installing" else "usb_access_installing"
+    )
     DesktopExpressiveList(
         modifier = modifier,
-        title = strings.get("linux_usb_access_title"),
+        title = strings.get(if (isWindows) "windows_usb_driver_title" else "linux_usb_access_title"),
         fillItemHeight = fillHeight,
         content = listOf {
             Column(
@@ -2093,7 +2146,7 @@ private fun LinuxUsbAccessList(
                 ) {
                     SectionTitle(
                         icon = Icons.Filled.Usb,
-                        title = strings.get("linux_usb_rule_title"),
+                        title = strings.get(if (isWindows) "windows_usb_driver_subtitle" else "linux_usb_rule_title"),
                         supporting = "IDs: 2FC6:F13A, 2FC6:F13B  |  $APP_VERSION_LABEL",
                         modifier = Modifier.weight(1f)
                     )
@@ -2101,48 +2154,69 @@ private fun LinuxUsbAccessList(
                     UsbRuleStatusBadge(installed = usbRuleInstalled)
                 }
                 Text(
-                    text = strings.get("linux_usb_access_full_desc"),
+                    text = strings.get(if (isWindows) "windows_usb_driver_full_desc" else "linux_usb_access_full_desc"),
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.onSurfaceVariant
                 )
-                if (!usbRuleInstalled) {
-                    FilledTonalButton(
-                        onClick = onInstallUsbRule,
-                        enabled = !isInstallingUsbRule,
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
-                    ) {
-                        if (isInstallingUsbRule) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(strings.get("usb_access_installing"))
-                        } else {
-                            Icon(Icons.Filled.Usb, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(strings.get("action_enable_usb_access"))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (!usbRuleInstalled) {
+                        FilledTonalButton(
+                            onClick = onInstallUsbRule,
+                            enabled = !isInstallingUsbRule,
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                        ) {
+                            if (isInstallingUsbRule) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(installingText)
+                            } else {
+                                Icon(Icons.Filled.Usb, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    strings.get(
+                                        if (isWindows) "action_install_usb_driver" else "action_enable_usb_access"
+                                    )
+                                )
+                            }
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = onInstallUsbRule,
+                            enabled = !isInstallingUsbRule,
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                        ) {
+                            if (isInstallingUsbRule) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(installingText)
+                            } else {
+                                Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    strings.get(
+                                        if (isWindows) "action_reinstall_usb_driver" else "action_reinstall_usb_access"
+                                    )
+                                )
+                            }
                         }
                     }
-                } else {
-                    OutlinedButton(
-                        onClick = onInstallUsbRule,
-                        enabled = !isInstallingUsbRule,
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
-                    ) {
-                        if (isInstallingUsbRule) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(strings.get("usb_access_installing"))
-                        } else {
-                            Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(strings.get("action_reinstall_usb_access"))
+                    if (isWindows) {
+                        TextButton(
+                            onClick = { openExternalUrl(WindowsDriverManager.OFFICIAL_DOWNLOAD_PAGE, scope) },
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+                        ) {
+                            Text(strings.get("action_open_driver_download_page"))
                         }
                     }
                 }
@@ -2448,6 +2522,7 @@ private fun ErrorBanner(
                 modifier = Modifier.weight(1f)
             )
             if (showInstallUsbAction) {
+                val isWindows = DesktopPlatform.isWindows
                 FilledTonalButton(
                     onClick = onInstallUsbRule,
                     enabled = !isInstallingUsbRule,
@@ -2460,9 +2535,17 @@ private fun ErrorBanner(
                             strokeWidth = 2.dp
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text(strings.get("usb_access_installing"))
+                        Text(
+                            strings.get(
+                                if (isWindows) "windows_usb_driver_installing" else "usb_access_installing"
+                            )
+                        )
                     } else {
-                        Text(strings.get("action_enable_usb_access"))
+                        Text(
+                            strings.get(
+                                if (isWindows) "action_install_usb_driver" else "action_enable_usb_access"
+                            )
+                        )
                     }
                 }
             }

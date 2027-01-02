@@ -188,7 +188,7 @@
     <string name="about_title">О приложении</string>
     <string name="about_subtitle">Версия приложения, профиль разработчика, ссылки и данные о ЦАП.</string>
     <string name="about_android_desc">Приложение для управления аппаратной частью Leteciel Magivant CS43198 USB DAC.</string>
-    <string name="about_desktop_desc">Настольная панель управления для Leteciel Magivant CS43198 USB DAC в Linux.</string>
+    <string name="about_desktop_desc">Настольная панель управления для Leteciel Magivant CS43198 USB DAC.</string>
     <string name="about_developer_section">Разработчик</string>
     <string name="about_open_github">Открыть GitHub</string>
     <string name="about_project_section">Проект</string>
@@ -263,4 +263,16 @@
     <string name="dropdown_no_options">Нет доступных вариантов</string>
     <string name="state_expanded">Развёрнуто</string>
     <string name="state_collapsed">Свёрнуто</string>
+    <string name="windows_usb_driver_title">Драйвер USB для Windows</string>
+    <string name="windows_usb_driver_subtitle">Официальный драйвер Leteciel WHQL (CTUAC2)</string>
+    <string name="windows_usb_driver_short_desc">Скачайте и установите официальный WHQL-драйвер (проверка SHA-256) для управления ЦАП.</string>
+    <string name="windows_usb_driver_installed_desc">Официальный драйвер Leteciel WHQL USB Audio (CTUAC2) установлен и готов к работе.</string>
+    <string name="windows_usb_driver_full_desc">В Windows Magivant DAC работает через официальный драйвер Leteciel USB Audio 2.0 с подписью Microsoft WHQL (CTUAC2). Установка скачивает его с leteciel.com, проверяет SHA-256 и запускает тихую установку через UAC.</string>
+    <string name="action_install_usb_driver">Установить драйвер USB</string>
+    <string name="action_reinstall_usb_driver">Переустановить драйвер USB</string>
+    <string name="action_open_driver_download_page">Страница загрузки</string>
+    <string name="windows_usb_driver_installing">Установка...</string>
+    <string name="windows_usb_driver_checksum_error">Проверка SHA-256 драйвера не пройдена. Установка отменена в целях безопасности.</string>
+    <string name="windows_usb_driver_download_failed">Не удалось скачать официальный драйвер: %1$s</string>
+    <string name="windows_usb_driver_install_failed">Не удалось установить драйвер USB для Windows: %1$s</string>
 </resources>

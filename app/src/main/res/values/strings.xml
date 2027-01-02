@@ -203,7 +203,7 @@
     <string name="about_title">About</string>
     <string name="about_subtitle">Application version, developer profile, links, and DAC hardware info.</string>
     <string name="about_android_desc">Hardware control companion for the Leteciel Magivant CS43198 USB DAC.</string>
-    <string name="about_desktop_desc">Desktop hardware control panel for the Leteciel Magivant CS43198 USB DAC on Linux.</string>
+    <string name="about_desktop_desc">Desktop hardware control panel for the Leteciel Magivant CS43198 USB DAC.</string>
     <string name="about_developer_section">Developer</string>
     <string name="about_open_github">Open GitHub</string>
     <string name="about_project_section">Project</string>
@@ -280,4 +280,16 @@
     <string name="dropdown_no_options">No options available</string>
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>
+    <string name="windows_usb_driver_title">Windows USB driver</string>
+    <string name="windows_usb_driver_subtitle">Official Leteciel WHQL driver (CTUAC2)</string>
+    <string name="windows_usb_driver_short_desc">Download and install the official WHQL driver (SHA-256 verified) to enable DAC control.</string>
+    <string name="windows_usb_driver_installed_desc">Official Leteciel WHQL USB Audio driver (CTUAC2) is installed and ready.</string>
+    <string name="windows_usb_driver_full_desc">On Windows, Magivant DAC talks to the official Microsoft WHQL-signed Leteciel USB Audio 2.0 driver (CTUAC2). Clicking Install downloads it from leteciel.com, verifies SHA-256, and runs a silent UAC setup. Native HID media buttons stay handled by Windows.</string>
+    <string name="action_install_usb_driver">Install USB driver</string>
+    <string name="action_reinstall_usb_driver">Reinstall USB driver</string>
+    <string name="action_open_driver_download_page">Download page</string>
+    <string name="windows_usb_driver_installing">Installing...</string>
+    <string name="windows_usb_driver_checksum_error">Driver download failed SHA-256 verification. Installation was aborted for safety.</string>
+    <string name="windows_usb_driver_download_failed">Cannot download the official driver: %1$s</string>
+    <string name="windows_usb_driver_install_failed">Failed to install the Windows USB driver: %1$s</string>
 </resources>

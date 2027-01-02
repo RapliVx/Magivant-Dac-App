@@ -30,7 +30,7 @@ import kotlin.coroutines.coroutineContext
 import kotlin.math.abs
 
 class DesktopDacController(
-    private val transport: DesktopDacTransport = LinuxDacTransport(),
+    private val transport: DesktopDacTransport = DesktopPlatform.createDefaultTransport(),
     private val presetStore: PresetStore = PresetStore(presetDirectory()),
     private val preferences: Preferences = Preferences.userRoot().node("com/rapli/magivant-dac"),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -545,11 +545,7 @@ class DesktopDacController(
     companion object {
         private const val MAX_POLL_FAILURES = 3
 
-        private fun presetDirectory(): File {
-            val dataHome = System.getenv("XDG_DATA_HOME")?.takeIf(String::isNotBlank)
-                ?: File(System.getProperty("user.home"), ".local/share").absolutePath
-            return File(dataHome, "magivant-dac/presets")
-        }
+        private fun presetDirectory(): File = File(DesktopPlatform.appDataDirectory(), "presets")
     }
 }
 

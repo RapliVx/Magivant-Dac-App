@@ -40,7 +40,9 @@ private fun configureLinuxAppClassName() {
 }
 
 fun main() {
-    configureLinuxAppClassName()
+    if (DesktopPlatform.isLinux) {
+        configureLinuxAppClassName()
+    }
     application {
     val controller = remember { DesktopDacController() }
     val bannerStorage = remember { DesktopBannerStorage() }

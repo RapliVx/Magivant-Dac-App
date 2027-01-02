@@ -78,7 +78,7 @@ class DesktopStringBundle(
 
     fun languageDisplayLabel(
         option: AppLanguage,
-        systemLocales: List<Locale> = resolveLinuxDisplayLocales()
+        systemLocales: List<Locale> = resolveDesktopDisplayLocales()
     ): String = when (option) {
         AppLanguage.SYSTEM -> {
             val resolved = AppLanguage.resolve(AppLanguage.SYSTEM, systemLocales)
@@ -209,6 +209,15 @@ internal fun resolveLinuxDisplayLocales(
     return ordered.values.toList().ifEmpty { listOf(fallback) }
 }
 
+internal fun resolveDesktopDisplayLocales(
+    os: DesktopOs = DesktopPlatform.currentOs,
+    env: Map<String, String> = System.getenv(),
+    fallback: Locale = Locale.getDefault(Locale.Category.DISPLAY)
+): List<Locale> = when (os) {
+    DesktopOs.LINUX -> resolveLinuxDisplayLocales(env = env, fallback = fallback)
+    DesktopOs.WINDOWS, DesktopOs.OTHER -> listOf(fallback)
+}
+
 internal fun resolveLinuxDisplayLocale(
     env: Map<String, String> = System.getenv(),
     fallback: Locale = Locale.getDefault(Locale.Category.DISPLAY)
@@ -251,7 +260,7 @@ object DesktopStringLoader {
 
     fun load(
         language: AppLanguage,
-        systemLocales: List<Locale> = resolveLinuxDisplayLocales()
+        systemLocales: List<Locale> = resolveDesktopDisplayLocales()
     ): DesktopStringBundle {
         val fallback = loadResource(DEFAULT_RES_DIR)
         val resolved = AppLanguage.resolve(language, systemLocales)

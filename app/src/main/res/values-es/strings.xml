@@ -188,7 +188,7 @@
     <string name="about_title">Acerca de</string>
     <string name="about_subtitle">Versión de la app, perfil del desarrollador, enlaces e info del DAC.</string>
     <string name="about_android_desc">Aplicación de control de hardware para el Leteciel Magivant CS43198 USB DAC.</string>
-    <string name="about_desktop_desc">Panel de control de escritorio para el Leteciel Magivant CS43198 USB DAC en Linux.</string>
+    <string name="about_desktop_desc">Panel de control de escritorio para el Leteciel Magivant CS43198 USB DAC.</string>
     <string name="about_developer_section">Desarrollador</string>
     <string name="about_open_github">Abrir GitHub</string>
     <string name="about_project_section">Proyecto</string>
@@ -263,4 +263,16 @@
     <string name="dropdown_no_options">Sin opciones disponibles</string>
     <string name="state_expanded">Expandido</string>
     <string name="state_collapsed">Contraído</string>
+    <string name="windows_usb_driver_title">Controlador USB de Windows</string>
+    <string name="windows_usb_driver_subtitle">Controlador oficial Leteciel WHQL (CTUAC2)</string>
+    <string name="windows_usb_driver_short_desc">Descarga e instala el controlador oficial WHQL (verificado con SHA-256) para habilitar el DAC.</string>
+    <string name="windows_usb_driver_installed_desc">El controlador oficial Leteciel WHQL USB Audio (CTUAC2) está instalado y listo.</string>
+    <string name="windows_usb_driver_full_desc">En Windows, Magivant DAC utiliza el controlador oficial Leteciel USB Audio 2.0 firmado por Microsoft WHQL (CTUAC2). Al pulsar Instalar se descarga desde leteciel.com, se verifica SHA-256 y se ejecuta la instalación silenciosa con UAC.</string>
+    <string name="action_install_usb_driver">Instalar controlador USB</string>
+    <string name="action_reinstall_usb_driver">Reinstalar controlador USB</string>
+    <string name="action_open_driver_download_page">Página de descarga</string>
+    <string name="windows_usb_driver_installing">Instalando...</string>
+    <string name="windows_usb_driver_checksum_error">Falló la verificación SHA-256 del controlador. Instalación cancelada por seguridad.</string>
+    <string name="windows_usb_driver_download_failed">No se pudo descargar el controlador oficial: %1$s</string>
+    <string name="windows_usb_driver_install_failed">No se pudo instalar el controlador USB de Windows: %1$s</string>
 </resources>

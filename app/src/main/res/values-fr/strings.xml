@@ -188,7 +188,7 @@
     <string name="about_title">À propos</string>
     <string name="about_subtitle">Version de l\'app, profil du développeur, liens et infos matérielles.</string>
     <string name="about_android_desc">Compagnon de contrôle matériel pour le DAC USB Leteciel Magivant CS43198.</string>
-    <string name="about_desktop_desc">Panneau de contrôle bureau pour le DAC USB Leteciel Magivant CS43198 sous Linux.</string>
+    <string name="about_desktop_desc">Panneau de contrôle bureau pour le DAC USB Leteciel Magivant CS43198.</string>
     <string name="about_developer_section">Développeur</string>
     <string name="about_open_github">Ouvrir GitHub</string>
     <string name="about_project_section">Projet</string>
@@ -263,4 +263,16 @@
     <string name="dropdown_no_options">Aucune option disponible</string>
     <string name="state_expanded">Déplié</string>
     <string name="state_collapsed">Replié</string>
+    <string name="windows_usb_driver_title">Pilote USB Windows</string>
+    <string name="windows_usb_driver_subtitle">Pilote officiel Leteciel WHQL (CTUAC2)</string>
+    <string name="windows_usb_driver_short_desc">Téléchargez et installez le pilote officiel WHQL (vérifié SHA-256) pour activer le DAC.</string>
+    <string name="windows_usb_driver_installed_desc">Le pilote officiel Leteciel WHQL USB Audio (CTUAC2) est installé et prêt.</string>
+    <string name="windows_usb_driver_full_desc">Sous Windows, Magivant DAC utilise le pilote officiel Leteciel USB Audio 2.0 signé Microsoft WHQL (CTUAC2). Installer le télécharge depuis leteciel.com, vérifie SHA-256 et lance l\'installation silencieuse via UAC.</string>
+    <string name="action_install_usb_driver">Installer le pilote USB</string>
+    <string name="action_reinstall_usb_driver">Réinstaller le pilote USB</string>
+    <string name="action_open_driver_download_page">Page de téléchargement</string>
+    <string name="windows_usb_driver_installing">Installation...</string>
+    <string name="windows_usb_driver_checksum_error">La vérification SHA-256 du pilote a échoué. Installation annulée par sécurité.</string>
+    <string name="windows_usb_driver_download_failed">Impossible de télécharger le pilote officiel : %1$s</string>
+    <string name="windows_usb_driver_install_failed">Échec de l\'installation du pilote USB Windows : %1$s</string>
 </resources>

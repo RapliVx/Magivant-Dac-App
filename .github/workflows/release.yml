@@ -1,4 +1,4 @@
-name: Release Android and Linux
+name: Release Android, Linux, and Windows
 
 on:
   release:
@@ -15,6 +15,7 @@ on:
           - all
           - android
           - linux
+          - windows
       prerelease:
         description: Mark the generated GitHub Release as a prerelease.
         required: false
@@ -34,9 +35,11 @@ jobs:
     uses: ./.github/workflows/build-platforms.yml
     with:
       release: true
-      build-android: ${{ github.event_name == 'release' || inputs.platforms != 'linux' }}
-      build-linux: ${{ github.event_name == 'release' || inputs.platforms != 'android' }}
+      build-android: ${{ github.event_name == 'release' || inputs.platforms == 'all' || inputs.platforms == 'android' }}
+      build-linux: ${{ github.event_name == 'release' || inputs.platforms == 'all' || inputs.platforms == 'linux' }}
+      build-windows: ${{ github.event_name == 'release' || inputs.platforms == 'all' || inputs.platforms == 'windows' }}
       package-linux: true
+      package-windows: true
     secrets: inherit
 
   publish:
@@ -50,17 +53,25 @@ jobs:
 
     steps:
       - name: Download Android APK
-        if: github.event_name == 'release' || inputs.platforms != 'linux'
+        if: github.event_name == 'release' || inputs.platforms == 'all' || inputs.platforms == 'android'
         uses: actions/download-artifact@v4
         with:
           name: android-apk
           path: release-assets
 
       - name: Download Linux packages
-        if: github.event_name == 'release' || inputs.platforms != 'android'
+        if: github.event_name == 'release' || inputs.platforms == 'all' || inputs.platforms == 'linux'
         uses: actions/download-artifact@v4
         with:
           pattern: linux-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Download Windows packages
+        if: github.event_name == 'release' || inputs.platforms == 'all' || inputs.platforms == 'windows'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: windows-*
           path: release-assets
           merge-multiple: true
 
@@ -72,12 +83,15 @@ jobs:
           RELEASE_EVENT_TAG: ${{ github.event.release.tag_name || '' }}
           ANDROID_VERSION: ${{ needs.build-platforms.outputs.android-version }}
           LINUX_VERSION: ${{ needs.build-platforms.outputs.linux-version }}
+          WINDOWS_VERSION: ${{ needs.build-platforms.outputs.windows-version }}
         run: |
           set -euo pipefail
           if [[ "$EVENT_NAME" == "release" ]]; then
             TAG="$RELEASE_EVENT_TAG"
           elif [[ "$PLATFORMS" == "linux" ]]; then
             TAG="v${LINUX_VERSION}-desktop"
+          elif [[ "$PLATFORMS" == "windows" ]]; then
+            TAG="v${WINDOWS_VERSION}-windows"
           else
             TAG="v${ANDROID_VERSION}"
           fi
@@ -121,6 +135,10 @@ jobs:
             - Arch Linux / Manjaro / EndeavourOS: `.pkg.tar.zst`
 
             Linux USB permissions can be enabled directly inside the app with one click (and are preinstalled in the Arch `.pkg.tar.zst` package).
+
+            **Windows downloads (`x86_64`):**
+            - Setup installer: `Magivant-DAC-Setup-*-x86_64.exe` (downloads and verifies the official Leteciel WHQL driver)
+            - Portable archive: `Magivant-DAC-Windows-x86_64-*.zip` (extract and run `magivant-dac.exe`)
 
             **Android installation:** Download the `.apk` file below, install it, then connect your Leteciel DAC and grant USB access.
 

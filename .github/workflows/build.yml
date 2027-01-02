@@ -21,6 +21,7 @@ on:
           - auto
           - android
           - linux
+          - windows
       package_linux:
         description: Build Linux DEB/RPM and ARM64 artifacts.
         required: false
@@ -42,6 +43,7 @@ jobs:
     outputs:
       android: ${{ steps.filter.outputs.android }}
       linux: ${{ steps.filter.outputs.linux }}
+      windows: ${{ steps.filter.outputs.windows }}
       package_linux: ${{ steps.filter.outputs.package_linux }}
 
     steps:
@@ -63,6 +65,7 @@ jobs:
           set -euo pipefail
           ANDROID="false"
           LINUX="false"
+          WINDOWS="false"
           PACKAGE_LINUX="false"
 
           if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
@@ -71,6 +74,7 @@ jobs:
               all)
                 ANDROID="true"
                 LINUX="true"
+                WINDOWS="true"
                 ;;
               android)
                 ANDROID="true"
@@ -78,12 +82,16 @@ jobs:
               linux)
                 LINUX="true"
                 ;;
+              windows)
+                WINDOWS="true"
+                ;;
               auto)
                 if git rev-parse --verify "${HEAD_SHA}^" >/dev/null 2>&1; then
                   BASE_SHA="$(git rev-parse "${HEAD_SHA}^")"
                 else
                   ANDROID="true"
                   LINUX="true"
+                  WINDOWS="true"
                 fi
                 ;;
             esac
@@ -94,6 +102,7 @@ jobs:
           else
             ANDROID="true"
             LINUX="true"
+            WINDOWS="true"
           fi
 
           if [[ -n "${BASE_SHA:-}" ]]; then
@@ -102,32 +111,40 @@ jobs:
               if [[ -z "$CHANGED_FILES" ]]; then
                 ANDROID="true"
                 LINUX="true"
+                WINDOWS="true"
               else
                 while IFS= read -r file; do
                   case "$file" in
                     shared/*|gradle/*|build.gradle.kts|settings.gradle.kts|gradle.properties|gradlew|gradlew.bat|.github/*)
                       ANDROID="true"
                       LINUX="true"
+                      WINDOWS="true"
                       ;;
                     app/src/main/res/values*)
                       ANDROID="true"
                       LINUX="true"
+                      WINDOWS="true"
                       ;;
                     app/*)
                       ANDROID="true"
                       ;;
                     desktopApp/*)
                       LINUX="true"
+                      WINDOWS="true"
                       ;;
                     linux/PKGBUILD|linux/70-magivant-dac.rules|linux/install-udev-rule.sh|linux/package-arch-from-appimage.sh|linux/package-appimage.sh)
                       LINUX="true"
                       PACKAGE_LINUX="true"
                       ;;
-                    README.md|linux/README.md|screenshots/*|LICENSE|*.md)
+                    windows/installer/*)
+                      WINDOWS="true"
+                      ;;
+                    README.md|CONTRIBUTING.md|linux/README.md|windows/README.md|screenshots/*|LICENSE|*.md)
                       ;;
                     *)
                       ANDROID="true"
                       LINUX="true"
+                      WINDOWS="true"
                       ;;
                   esac
                 done <<< "$CHANGED_FILES"
@@ -135,11 +152,13 @@ jobs:
             else
               ANDROID="true"
               LINUX="true"
+              WINDOWS="true"
             fi
           fi
 
           echo "android=$ANDROID" >> "$GITHUB_OUTPUT"
           echo "linux=$LINUX" >> "$GITHUB_OUTPUT"
+          echo "windows=$WINDOWS" >> "$GITHUB_OUTPUT"
           echo "package_linux=$PACKAGE_LINUX" >> "$GITHUB_OUTPUT"
 
           {
@@ -148,16 +167,18 @@ jobs:
             echo "| :--- | :--- |"
             echo "| Android | \`$ANDROID\` |"
             echo "| Linux | \`$LINUX\` |"
+            echo "| Windows | \`$WINDOWS\` |"
             echo "| Linux DEB/RPM + ARM64 | \`$PACKAGE_LINUX\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   build-platforms:
     name: Build and test
     needs: changes
-    if: needs.changes.outputs.android == 'true' || needs.changes.outputs.linux == 'true'
+    if: needs.changes.outputs.android == 'true' || needs.changes.outputs.linux == 'true' || needs.changes.outputs.windows == 'true'
     uses: ./.github/workflows/build-platforms.yml
     with:
       release: false
       build-android: ${{ needs.changes.outputs.android == 'true' }}
       build-linux: ${{ needs.changes.outputs.linux == 'true' }}
+      build-windows: ${{ needs.changes.outputs.windows == 'true' }}
       package-linux: ${{ needs.changes.outputs.package_linux == 'true' }}

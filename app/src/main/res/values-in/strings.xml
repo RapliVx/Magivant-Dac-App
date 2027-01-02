@@ -188,7 +188,7 @@
     <string name="about_title">Tentang</string>
     <string name="about_subtitle">Versi aplikasi, profil pengembang, tautan, dan info hardware DAC.</string>
     <string name="about_android_desc">Aplikasi pendamping kontrol hardware untuk Leteciel Magivant CS43198 USB DAC.</string>
-    <string name="about_desktop_desc">Panel kontrol hardware desktop untuk Leteciel Magivant CS43198 USB DAC di Linux.</string>
+    <string name="about_desktop_desc">Panel kontrol hardware desktop untuk Leteciel Magivant CS43198 USB DAC.</string>
     <string name="about_developer_section">Pengembang</string>
     <string name="about_open_github">Buka GitHub</string>
     <string name="about_project_section">Proyek</string>
@@ -263,4 +263,16 @@
     <string name="dropdown_no_options">Tidak ada opsi tersedia</string>
     <string name="state_expanded">Dibuka</string>
     <string name="state_collapsed">Ditutup</string>
+    <string name="windows_usb_driver_title">Driver USB Windows</string>
+    <string name="windows_usb_driver_subtitle">Driver resmi Leteciel WHQL (CTUAC2)</string>
+    <string name="windows_usb_driver_short_desc">Unduh dan pasang driver resmi WHQL (terverifikasi SHA-256) untuk mengaktifkan kontrol DAC.</string>
+    <string name="windows_usb_driver_installed_desc">Driver resmi Leteciel WHQL USB Audio (CTUAC2) sudah terpasang dan siap dipakai.</string>
+    <string name="windows_usb_driver_full_desc">Di Windows, Magivant DAC berkomunikasi lewat driver resmi Leteciel USB Audio 2.0 bertanda tangan Microsoft WHQL (CTUAC2). Tombol Pasang akan mengunduh dari leteciel.com, memverifikasi SHA-256, dan menjalankan setup senyap lewat UAC. Tombol media HID tetap ditangani Windows.</string>
+    <string name="action_install_usb_driver">Pasang driver USB</string>
+    <string name="action_reinstall_usb_driver">Pasang ulang driver USB</string>
+    <string name="action_open_driver_download_page">Halaman unduhan</string>
+    <string name="windows_usb_driver_installing">Memasang...</string>
+    <string name="windows_usb_driver_checksum_error">Verifikasi SHA-256 driver gagal. Pemasangan dibatalkan demi keamanan.</string>
+    <string name="windows_usb_driver_download_failed">Gagal mengunduh driver resmi: %1$s</string>
+    <string name="windows_usb_driver_install_failed">Gagal memasang driver USB Windows: %1$s</string>
 </resources>

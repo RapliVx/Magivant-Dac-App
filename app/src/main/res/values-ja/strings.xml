@@ -188,7 +188,7 @@
     <string name="about_title">アプリ情報</string>
     <string name="about_subtitle">バージョン情報、開発者プロフィール、リンク、DACハードウェア情報。</string>
     <string name="about_android_desc">Leteciel Magivant CS43198 USB DAC用のハードウェア制御アプリ。</string>
-    <string name="about_desktop_desc">Linux向けLeteciel Magivant CS43198 USB DACデスクトップ制御パネル。</string>
+    <string name="about_desktop_desc">Leteciel Magivant CS43198 USB DACデスクトップ制御パネル。</string>
     <string name="about_developer_section">開発者</string>
     <string name="about_open_github">GitHubを開く</string>
     <string name="about_project_section">プロジェクト</string>
@@ -263,4 +263,16 @@
     <string name="dropdown_no_options">選択できる項目がありません</string>
     <string name="state_expanded">展開</string>
     <string name="state_collapsed">折りたたみ</string>
+    <string name="windows_usb_driver_title">Windows USBドライバー</string>
+    <string name="windows_usb_driver_subtitle">公式 Leteciel WHQL ドライバー (CTUAC2)</string>
+    <string name="windows_usb_driver_short_desc">公式WHQLドライバー（SHA-256検証済み）をダウンロードしてインストールします。</string>
+    <string name="windows_usb_driver_installed_desc">公式 Leteciel WHQL USB Audio ドライバー (CTUAC2) はインストール済みです。</string>
+    <string name="windows_usb_driver_full_desc">WindowsではMicrosoft WHQL署名済みの公式Leteciel USB Audio 2.0ドライバー（CTUAC2）を使用します。インストールを押すとleteciel.comから取得し、SHA-256検証後にUACでサイレント実行します。</string>
+    <string name="action_install_usb_driver">USBドライバーをインストール</string>
+    <string name="action_reinstall_usb_driver">USBドライバーを再インストール</string>
+    <string name="action_open_driver_download_page">ダウンロードページ</string>
+    <string name="windows_usb_driver_installing">インストール中...</string>
+    <string name="windows_usb_driver_checksum_error">ドライバーのSHA-256検証に失敗したため、インストールを中止しました。</string>
+    <string name="windows_usb_driver_download_failed">公式ドライバーをダウンロードできません: %1$s</string>
+    <string name="windows_usb_driver_install_failed">Windows USBドライバーのインストールに失敗しました: %1$s</string>
 </resources>
