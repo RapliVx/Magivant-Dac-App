@@ -57,8 +57,8 @@ compose.desktop {
                 targetFormats(TargetFormat.Deb, TargetFormat.Rpm)
             }
             packageName = "magivant-dac"
-            packageVersion = "4.1.0"
-            description = "Magivant DAC 4.1-Desktop-Expressive"
+            packageVersion = "4.5.0"
+            description = "Magivant DAC 4.5-Desktop-Expressive"
             vendor = "RapliVx"
             linux {
                 appCategory = "AudioVideo"

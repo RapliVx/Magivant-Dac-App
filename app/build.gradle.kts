@@ -70,8 +70,8 @@ android {
         applicationId = "com.rapli.magivant"
         minSdk = 29
         targetSdk = 37
-        versionCode = 11
-        versionName = "4.1-Expressive"
+        versionCode = 12
+        versionName = "4.5-Expressive"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

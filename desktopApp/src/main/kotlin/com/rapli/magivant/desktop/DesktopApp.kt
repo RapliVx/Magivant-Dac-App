@@ -133,7 +133,7 @@ import java.io.File
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private const val APP_VERSION_LABEL = "4.1-Desktop-Expressive"
+private const val APP_VERSION_LABEL = "4.5-Desktop-Expressive"
 private val PaneShape = RoundedCornerShape(22.dp)
 private val CardShape = RoundedCornerShape(20.dp)
 

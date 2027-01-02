@@ -27,5 +27,5 @@ Build locally on Windows (`x86_64`) with JDK 21:
 
 ```powershell
 .\gradlew.bat :shared:test :desktopApp:test :desktopApp:createDistributable
-iscc /DAppVersion=4.1.0 windows\installer\magivant-dac.iss
+iscc /DAppVersion=4.5.0 windows\installer\magivant-dac.iss
 ```
