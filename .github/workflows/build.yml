@@ -27,6 +27,11 @@ on:
         required: false
         type: boolean
         default: false
+      package_windows:
+        description: Build Windows Inno Setup EXE installer.
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -45,6 +50,7 @@ jobs:
       linux: ${{ steps.filter.outputs.linux }}
       windows: ${{ steps.filter.outputs.windows }}
       package_linux: ${{ steps.filter.outputs.package_linux }}
+      package_windows: ${{ steps.filter.outputs.package_windows }}
 
     steps:
       - name: Checkout repository
@@ -58,6 +64,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_PLATFORMS: ${{ inputs.platforms }}
           INPUT_PACKAGE_LINUX: ${{ inputs.package_linux }}
+          INPUT_PACKAGE_WINDOWS: ${{ inputs.package_windows }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
           HEAD_SHA: ${{ github.sha }}
@@ -67,6 +74,7 @@ jobs:
           LINUX="false"
           WINDOWS="false"
           PACKAGE_LINUX="false"
+          PACKAGE_WINDOWS="false"
 
           if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
             PACKAGE_LINUX="${INPUT_PACKAGE_LINUX:-false}"
@@ -156,10 +164,17 @@ jobs:
             fi
           fi
 
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$WINDOWS" == "true" ]]; then
+            PACKAGE_WINDOWS="${INPUT_PACKAGE_WINDOWS:-true}"
+          elif [[ "$EVENT_NAME" != "workflow_dispatch" && "$WINDOWS" == "true" ]]; then
+            PACKAGE_WINDOWS="true"
+          fi
+
           echo "android=$ANDROID" >> "$GITHUB_OUTPUT"
           echo "linux=$LINUX" >> "$GITHUB_OUTPUT"
           echo "windows=$WINDOWS" >> "$GITHUB_OUTPUT"
           echo "package_linux=$PACKAGE_LINUX" >> "$GITHUB_OUTPUT"
+          echo "package_windows=$PACKAGE_WINDOWS" >> "$GITHUB_OUTPUT"
 
           {
             echo "### CI Scope"
@@ -169,6 +184,7 @@ jobs:
             echo "| Linux | \`$LINUX\` |"
             echo "| Windows | \`$WINDOWS\` |"
             echo "| Linux DEB/RPM + ARM64 | \`$PACKAGE_LINUX\` |"
+            echo "| Windows Setup EXE | \`$PACKAGE_WINDOWS\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   build-platforms:
@@ -182,3 +198,4 @@ jobs:
       build-linux: ${{ needs.changes.outputs.linux == 'true' }}
       build-windows: ${{ needs.changes.outputs.windows == 'true' }}
       package-linux: ${{ needs.changes.outputs.package_linux == 'true' }}
+      package-windows: ${{ needs.changes.outputs.package_windows == 'true' }}

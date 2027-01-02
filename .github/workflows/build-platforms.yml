@@ -392,13 +392,28 @@ jobs:
           Compress-Archive -Path $appDir -DestinationPath $zipPath -Force
 
           if ($env:PACKAGE_WINDOWS -eq 'true') {
-            $iscc = Get-Command iscc -ErrorAction SilentlyContinue
-            if (-not $iscc) {
-              choco install innosetup --yes --no-progress
-              $env:PATH += ';C:\Program Files (x86)\Inno Setup 6'
-              $iscc = Get-Command iscc -ErrorAction Stop
+            $isccPath = (Get-Command ISCC.exe -ErrorAction SilentlyContinue)?.Source
+            if (-not $isccPath) {
+              $candidates = @(
+                'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
+                'C:\Program Files\Inno Setup 6\ISCC.exe'
+              )
+              $isccPath = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
             }
-            & $iscc.Source "/DAppVersion=$version" "/DOutputDir=$artifactDir" 'windows\installer\magivant-dac.iss'
+            if (-not $isccPath) {
+              choco install innosetup --yes --no-progress
+              if ($LASTEXITCODE -ne 0) { throw "choco install innosetup failed with exit code $LASTEXITCODE" }
+              $candidates = @(
+                'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
+                'C:\Program Files\Inno Setup 6\ISCC.exe'
+              )
+              $isccPath = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+              if (-not $isccPath) { $isccPath = (Get-Command ISCC.exe -ErrorAction Stop).Source }
+            }
+            & $isccPath "/DAppVersion=$version" "/DOutputDir=$artifactDir" 'windows\installer\magivant-dac.iss'
+            if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+            $setupExe = Join-Path $artifactDir "Magivant-DAC-Setup-$version-x86_64.exe"
+            if (-not (Test-Path $setupExe)) { throw "Expected installer not found: $setupExe" }
           }
 
           $summary = @("### Windows (x86_64)", "- Version: ``$version``")
