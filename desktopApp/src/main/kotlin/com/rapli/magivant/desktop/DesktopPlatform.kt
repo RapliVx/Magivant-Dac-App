@@ -33,14 +33,14 @@ object DesktopPlatform {
         userHome: String = System.getProperty("user.home").orEmpty()
     ): File = when (os) {
         DesktopOs.WINDOWS -> {
-            val base = env["LOCALAPPDATA"]?.takeIf(String::isNotBlank)
-                ?: env["APPDATA"]?.takeIf(String::isNotBlank)
-                ?: File(userHome, "AppData/Local").absolutePath
+            val base = env["LOCALAPPDATA"]?.takeIf(String::isNotBlank)?.let(::File)
+                ?: env["APPDATA"]?.takeIf(String::isNotBlank)?.let(::File)
+                ?: File(userHome, "AppData/Local")
             File(base, "Magivant-DAC")
         }
         DesktopOs.LINUX, DesktopOs.OTHER -> {
-            val dataHome = env["XDG_DATA_HOME"]?.takeIf(String::isNotBlank)
-                ?: File(userHome, ".local/share").absolutePath
+            val dataHome = env["XDG_DATA_HOME"]?.takeIf(String::isNotBlank)?.let(::File)
+                ?: File(userHome, ".local/share")
             File(dataHome, "magivant-dac")
         }
     }

@@ -64,7 +64,10 @@ class LinuxUdevRuleManagerTest {
     fun embeddedRuleMatchesRepoRuleFile() {
         val repoRuleFile = File("../linux/${LinuxUdevRuleManager.RULE_FILE_NAME}")
         assertTrue("Expected repo rule file at ${repoRuleFile.absolutePath}", repoRuleFile.isFile)
-        assertEquals(repoRuleFile.readText().trim(), LinuxUdevRuleManager.RULE_CONTENT.trim())
+        assertEquals(
+            repoRuleFile.readText().replace("\r\n", "\n").trim(),
+            LinuxUdevRuleManager.RULE_CONTENT.replace("\r\n", "\n").trim()
+        )
     }
 
     @Test
